@@ -174,6 +174,17 @@ jobs:
           }
           Write-Host "OK: no shared assemblies in the bundle."
 
+      # 管理员终端插件的提权宿主是另行发布的可执行文件(host/<架构>/),漏了它插件装得上、协议却不注册。
+      - name: Assert the elevated terminal hosts are bundled
+        shell: pwsh
+        run: |
+          $plugin = @(Get-ChildItem artifacts/plugins-bundle -Recurse -Filter 'VelaShell.Plugin.ElevatedTerminal.dll')
+          if ($plugin.Count -ne 1) { throw 'Expected one administrator terminal plugin in the bundle.' }
+          foreach ($arch in @('x64', 'arm64')) {
+            $exe = Join-Path $plugin[0].DirectoryName "host/$arch/VelaShell.ElevatedTerminal.Host.exe"
+            if (-not (Test-Path $exe)) { throw "Missing elevated terminal host: $exe" }
+          }
+
       # 签名核对。不是形式,是有具体失败模式要拦:
       #
       # 密钥**路径**写错会响亮失败(打包器报 "Key file not found",MSBuild 跟着红),
