@@ -19,7 +19,13 @@
 这项功能原来内置在 VelaShell 宿主里(`src/VelaShell.ElevatedPty`)。打包进 MSIX 时,包清单必须声明受限能力
 `allowElevation` 才能经 runas 拉起包里的提权宿主,而微软的能力声明文档写明:提交商店的应用声明这一项,
 多数情况下不会被批准 —— 商店认证就卡在这里。于是商店版先去掉了它(宿主仓库 `plan.md` §405),
-功能本身搬成插件:从插件市场安装,不进商店包;便携版、exe 安装版与商店版装的是同一份。
+功能本身搬成插件,不进商店包;便携版、exe 安装版与商店版装的是同一份。
+
+**分发:只在 GitHub Release 上,不进插件市场。** 包里带着提权宿主 `host/<架构>/VelaShell.ElevatedTerminal.Host.exe`,
+而插件市场的静态检测对包内 `.exe` 一律拒收(`CONTENT_BLOCKED_TYPE`,可信发布也照样过这道检测)。所以发布流水线
+不把它推进商店(`release.yml` 的 `MARKET_EXCLUDED_PLUGINS`),用户从
+[Releases](https://github.com/VelaShell/velashell-plugins/releases) 下载已签名的
+`velashell.elevated-terminal-<版本>.vpx`,在插件管理器里手工安装,用 `SHA256SUMS.txt` 核对。
 
 **还没验证的一点**:商店版的 VelaShell 不声明 `allowElevation`,它的进程(插件在其中运行)能不能用 runas
 拉起**包外**的这个 exe。要在开了开发者模式的机器上把商店包以松散布局注册、装上本插件实测。
