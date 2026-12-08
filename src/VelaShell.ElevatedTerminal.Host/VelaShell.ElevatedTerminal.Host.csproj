@@ -30,8 +30,6 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- 插件工程按这两个 RID 各发布一份;还原时就要把两套运行时包拉下来,否则发布报 NETSDK1047。 -->
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
-    <!-- 公开面就是 Program.Main,不出 API 文档。 -->
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
 </Project>
