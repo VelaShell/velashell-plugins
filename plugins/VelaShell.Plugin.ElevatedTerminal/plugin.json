@@ -1,6 +1,6 @@
 {
   "id": "velashell.elevated-terminal",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "displayName": "Administrator Terminal",
   "description": "以管理员身份打开本地 PowerShell 7 / Windows PowerShell / CMD(仅 Windows):每个标签经一次 UAC 拉起一个提权宿主,VelaShell 本身与其它标签保持普通权限。",
   "publisher": "velashell",
