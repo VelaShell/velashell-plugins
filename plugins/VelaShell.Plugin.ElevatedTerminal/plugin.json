@@ -7,7 +7,7 @@
   "entry": "VelaShell.Plugin.ElevatedTerminal.dll",
   "apiLevel": 2,
   "minHostVersion": "1.9.8",
-  // 必须是引入 ProtocolFeatures.Elevated 的那一版 SDK(发版时替换 TBD):老宿主不认识这一位,
+  // 必须是引入 ProtocolFeatures.Elevated 的那一版 SDK(2.2.3):老宿主不认识这一位,
   // 会把管理员标签当普通标签 —— 同步输入、插件与 AI 的终端读写全部放开。写成那一版,
   // 老宿主在发现期就判「不兼容」,而不是装上之后悄悄少了这层隔离。
   "minSdkVersion": "2.2.3",

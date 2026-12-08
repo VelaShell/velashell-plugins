@@ -12,7 +12,7 @@
 | 激活时机 | `onStartup`;只在 Windows、策略没禁用、插件目录里有本机架构的提权宿主时注册协议 |
 | 依赖 | 无(命名管道 + SDK);提权宿主只用 BCL |
 | 标签页图标 | lucide `shield`(`ProtocolDescriptor.Icon`,描边、视框 24) |
-| 最低 SDK | 引入 `ProtocolFeatures.Elevated` 的那一版(`plugin.json` 的 `minSdkVersion`,发版时替换 TBD) |
+| 最低 SDK | 2.2.3(引入 `ProtocolFeatures.Elevated` 的那一版,`plugin.json` 的 `minSdkVersion`) |
 
 ## 为什么是插件
 
