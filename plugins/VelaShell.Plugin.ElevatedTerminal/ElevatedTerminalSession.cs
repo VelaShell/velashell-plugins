@@ -127,7 +127,7 @@ internal sealed class ElevatedTerminalSession : IProtocolTerminalSession
             {
                 UseShellExecute = useRunAs,
                 Verb = useRunAs ? "runas" : "",
-                WorkingDirectory = Path.GetDirectoryName(hostPath)!,
+                WorkingDirectory = Path.GetDirectoryName(hostPath),
                 Arguments = BuildHostArguments(pipeName, shellId, workingDirectory, columns, rows, nonce, Environment.ProcessId),
             };
             var elevation = Stopwatch.StartNew();

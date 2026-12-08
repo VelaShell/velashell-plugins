@@ -1,4 +1,3 @@
-using System.Runtime.Versioning;
 using VelaShell.PluginSdk;
 using VelaShell.PluginSdk.Protocols;
 

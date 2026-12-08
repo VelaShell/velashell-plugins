@@ -1,7 +1,6 @@
 using System.IO.Pipes;
 using System.Runtime.Versioning;
 using System.Text;
-using VelaShell.ElevatedTerminal;
 using static VelaShell.ElevatedTerminal.ElevatedPtyProtocol;
 
 namespace VelaShell.ElevatedTerminal.Host;
