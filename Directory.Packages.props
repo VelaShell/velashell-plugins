@@ -16,9 +16,9 @@
   <ItemGroup Label="VelaShell 插件 SDK(源码在 VelaShell/velashell-plugin-sdk,.Build 与 .Testing 同版本、同一次发布)">
     <!-- 插件工程需要这个包提供契约程序集、plugin.json 处理、清单编译期校验与
          `dotnet build -t:PackVpx`;UI 插件的 Avalonia/AXAML 编译资产由下方目标宿主条目拥有。 -->
-    <PackageVersion Include="VelaShell.PluginSdk.Build" Version="2.2.3" />
+    <PackageVersion Include="VelaShell.PluginSdk.Build" Version="3.0.0" />
     <!-- 测试替身:TestPluginContext 与各能力的内存实现,不起宿主即可测插件逻辑。 -->
-    <PackageVersion Include="VelaShell.PluginSdk.Testing" Version="2.2.3" />
+    <PackageVersion Include="VelaShell.PluginSdk.Testing" Version="3.0.0" />
   </ItemGroup>
   <ItemGroup Label="Avalonia target-host compile/test assets">
     <!-- These are the target host's shared versions. UI plugins reference the compile
@@ -51,7 +51,7 @@
     <!-- Apache-2.0,与本仓库 AGPL-3.0 + 商业双许可相容。随插件目录分发。
          测试工程也要引它(环回服务器要按收到的原始请求行重算 SigV4),
          集中管版本正是为了这两处永远一致。 -->
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.4" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4.1" />
   </ItemGroup>
   <ItemGroup Label="串口插件">
     <!-- MIT,微软自家维护,Windows / Linux / macOS 的 RID 原生包齐全。
