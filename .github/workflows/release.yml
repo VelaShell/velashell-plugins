@@ -27,8 +27,6 @@
 #      · 商店已开启可信发布,且每个插件都已在商店「我的插件 → 可信发布」里登记:
 #        仓库 VelaShell/velashell-plugins、工作流 release.yml、环境 market;
 #      · 每个插件的**首个版本**已手动上传过(可信发布只给已有插件发新版本,不认领新 id)。
-#    publish-market 里 MARKET_EXCLUDED_PLUGINS 列出的插件不推商店(目前是包里带 .exe 的管理员终端),
-#    只以 Release 资产分发,上面几条对它们不适用。
 #    可选变量:MARKET_URL(默认 https://market.easilynet.top)、MARKET_OIDC_AUDIENCE(默认 velashell-market)。
 #    建议在仓库 Settings → Environments → market 里限定只允许发版标签部署:本仓库的标签是
 #    不带 v 的 2.1.9 这种,规则写 [0-9]*.[0-9]*.[0-9]*(写成 v* 会把所有发版都挡在外面)。
@@ -176,17 +174,6 @@ jobs:
           }
           Write-Host "OK: no shared assemblies in the bundle."
 
-      # 管理员终端插件的提权宿主是另行发布的可执行文件(host/<架构>/),漏了它插件装得上、协议却不注册。
-      - name: Assert the elevated terminal hosts are bundled
-        shell: pwsh
-        run: |
-          $plugin = @(Get-ChildItem artifacts/plugins-bundle -Recurse -Filter 'VelaShell.Plugin.ElevatedTerminal.dll')
-          if ($plugin.Count -ne 1) { throw 'Expected one administrator terminal plugin in the bundle.' }
-          foreach ($arch in @('x64', 'arm64')) {
-            $exe = Join-Path $plugin[0].DirectoryName "host/$arch/VelaShell.ElevatedTerminal.Host.exe"
-            if (-not (Test-Path $exe)) { throw "Missing elevated terminal host: $exe" }
-          }
-
       # 签名核对。不是形式,是有具体失败模式要拦:
       #
       # 密钥**路径**写错会响亮失败(打包器报 "Key file not found",MSBuild 跟着红),
@@ -266,11 +253,6 @@ jobs:
   # 每个包单独换一次令牌:令牌只活几分钟,包多、商店慢时一枚令牌撑不到最后一个。
   # 商店返回 202 = 已进隔离区(检测通过后自动发布);409 = 该版本已发布 —— 重跑同一标签时
   # 正是这种情况,当成功处理。其余任何失败都记下来,全部跑完再整体判红,不因一个插件挡住其他插件。
-  #
-  # MARKET_EXCLUDED_PLUGINS 里的插件不推商店,只以 Release 资产分发(用户下载 .vpx 手工安装)。
-  # 目前只有管理员终端插件:包里带提权宿主 VelaShell.ElevatedTerminal.Host.exe,商店静态检测对
-  # 包内 .exe 一律判 Blocking(CONTENT_BLOCKED_TYPE),可信发布不放宽这一条 —— 它放宽的只是
-  # 「谁能把包交进来」,检测照跑。推上去只会把这个任务弄红,所以干脆不推。
   publish-market:
     needs: publish
     if: ${{ !inputs.dryRun && vars.MARKET_TRUSTED_PUBLISHING == 'true' }}
@@ -292,9 +274,6 @@ jobs:
           MARKET_URL: ${{ vars.MARKET_URL || 'https://market.easilynet.top' }}
           AUDIENCE: ${{ vars.MARKET_OIDC_AUDIENCE || 'velashell-market' }}
           TAG: ${{ needs.publish.outputs.tag }}
-          VERSION: ${{ needs.publish.outputs.version }}
-          # 空格分隔的插件 id。理由见本任务上方的注释。
-          MARKET_EXCLUDED_PLUGINS: velashell.elevated-terminal
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
@@ -312,12 +291,6 @@ jobs:
           failed=()
           for vpx in "${packages[@]}"; do
             name=$(basename "$vpx")
-            # 文件名是 <插件 id>-<版本>.vpx(打包器按 plugin.json 命名),去掉后缀就是 id。
-            id="${name%-"$VERSION".vpx}"
-            if [[ " $MARKET_EXCLUDED_PLUGINS " == *" $id "* ]]; then
-              echo "::notice::$name 不推商店(MARKET_EXCLUDED_PLUGINS),只以 Release 资产分发。"
-              continue
-            fi
             token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
               "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
             if [ -z "$token" ] || [ "$token" = "null" ]; then

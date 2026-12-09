@@ -11,7 +11,6 @@ SDK 契约与 `VelaShell.PluginSdk.Build` 在
 | 目录 | id | 随包分发 | 装载模式 | 说明 |
 | --- | --- | --- | --- | --- |
 | [VelaShell.Plugin.DockerPanel](VelaShell.Plugin.DockerPanel/) | `velashell.dockerpanel` | 是 | 进程内 | 远端 Docker 管理面板:容器 / 镜像 / 卷 / 网络 / Compose,含实时统计、日志、容器内文件编辑与内置终端 |
-| [VelaShell.Plugin.ElevatedTerminal](VelaShell.Plugin.ElevatedTerminal/) | `velashell.elevated-terminal` | 是 | 进程内 | 管理员终端(仅 Windows):经 UAC 以管理员身份打开本地 PowerShell / CMD,提权宿主随插件分发(`ProtocolFeatures.Elevated` 的首个使用者;从宿主内置版搬出,商店不批 `allowElevation`);包里带 `.exe`,插件市场拒收,只在 Release 上分发 |
 | [VelaShell.Plugin.Mongo](VelaShell.Plugin.Mongo/) | `velashell.mongo` | 是 | 进程内 | MongoDB 工作台:Navicat 式对象树与工具栏、网格 / 树 / JSON 三视图与暂存区编辑、查询编辑器与可视化执行计划、聚合管道构建器、Schema 分析与验证规则、索引建议、GridFS、服务器监控、慢查询、用户与角色、导入 / 导出 / 数据传输 |
 | [VelaShell.Plugin.Rdp](VelaShell.Plugin.Rdp/) | `velashell.rdp` | 是 | 进程内 | RDP 远程桌面:托管 C# 协议栈(不捆绑原生库),动态分辨率、键鼠与 Unicode、双向文本/图像/文件剪贴板、显式文件夹映射、系统默认设备音频播放 |
 | [VelaShell.Plugin.Redis](VelaShell.Plugin.Redis/) | `velashell.redis` | 是 | 进程内 | Redis 客户端:键浏览、类型化查看与编辑、命令执行 |

@@ -225,15 +225,3 @@ jobs:
           if (-not (Test-Path (Join-Path $engines[0].DirectoryName 'VelaShell.Plugin.Vnc.dll'))) {
             throw 'The VNC engine is not beside the VNC plugin.'
           }
-
-      # 管理员终端插件的提权宿主是插件构建时另行发布的可执行文件(host/<架构>/),不走工程引用的复制链路:
-      # 漏了它插件照样能装、协议照样不注册(HostMissing),用户只看到「没有管理员终端」。两个架构都要在。
-      - name: Assert the elevated terminal hosts are bundled
-        shell: pwsh
-        run: |
-          $plugin = @(Get-ChildItem artifacts/plugins-bundle -Recurse -Filter 'VelaShell.Plugin.ElevatedTerminal.dll')
-          if ($plugin.Count -ne 1) { throw 'Expected one administrator terminal plugin in the bundle.' }
-          foreach ($arch in @('x64', 'arm64')) {
-            $exe = Join-Path $plugin[0].DirectoryName "host/$arch/VelaShell.ElevatedTerminal.Host.exe"
-            if (-not (Test-Path $exe)) { throw "Missing elevated terminal host: $exe" }
-          }
