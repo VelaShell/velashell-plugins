@@ -53,7 +53,7 @@
          集中管版本正是为了这两处永远一致。 -->
     <PackageVersion Include="AWSSDK.S3" Version="4.1.4.1" />
     <!-- AWSSDK.Core 4.1.2 的 net11.0 元数据漏列该运行时依赖,但校验和路径仍会加载它。 -->
-    <PackageVersion Include="System.IO.Hashing" Version="11.0.0" />
+    <PackageVersion Include="System.IO.Hashing" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="串口插件">
     <!-- MIT,微软自家维护,Windows / Linux / macOS 的 RID 原生包齐全。
