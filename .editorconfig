@@ -531,9 +531,9 @@ dotnet_diagnostic.RXUISG0016.severity = none
 
 # ---- Win32 互操作结构体 ------------------------------------------------------
 
-# STARTUPINFOEX / PROCESS_INFORMATION 的字段名(cb、lpReserved、dwX、hProcess…,管理员终端插件的提权宿主在 PseudoConsoleProcess.cs 里用)与 WM_* 消息常量
+# STARTUPINFOEX / PROCESS_INFORMATION 的字段名(cb、lpReserved、dwX、hProcess…)与 WM_* 消息常量
 # 照抄 Windows SDK,对着文档能一眼对上;这几个文件不套命名规则。
-[{src/VelaShell.ElevatedTerminal.Host/PseudoConsoleProcess.cs,src/VelaShell.Infrastructure/Pty/ConPtyShellStream.cs,src/VelaShell/Views/Win32WindowChrome.cs,src/VelaShell/Views/WindowMoveDrag.cs,src/VelaShell/Program.cs,src/VelaShell.PluginHost/PluginHostShellWindow.cs}]
+[{src/VelaShell.Infrastructure/Pty/ConPtyShellStream.cs,src/VelaShell/Views/Win32WindowChrome.cs,src/VelaShell/Views/WindowMoveDrag.cs,src/VelaShell/Program.cs,src/VelaShell.PluginHost/PluginHostShellWindow.cs}]
 dotnet_diagnostic.IDE1006.severity = none
 
 # ---- 测试项目的放宽 --------------------------------------------------------

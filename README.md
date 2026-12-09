@@ -3,7 +3,7 @@
 > 当前版本 **2.2.5** · SDK **2.1.5**
 
 [VelaShell](https://github.com/joesdu/VelaShell) 官方维护的插件,一个解决方案管起来:
-Redis、MongoDB、S3、Telnet、串口、管理员终端(仅 Windows)、Docker 面板、RDP 远程桌面、VNC 远程桌面。
+Redis、MongoDB、S3、Telnet、串口、Docker 面板、RDP 远程桌面、VNC 远程桌面。
 
 几个仓库各管一摊,别串:
 
@@ -111,7 +111,7 @@ dotnet build plugins/VelaShell.Plugin.Redis -t:PackVpx     # 落 bin/vpx/*.vpx
 4. 产出并挂到该 Release 的下载列表:
    - **每个插件一份 `.vpx`(已签名)** —— 从 Release 下载后即可手工安装;
    - `SHA256SUMS.txt`;
-5. 把同一批 `.vpx` **推进插件商店**(`publish-market` 任务,见下文「推进插件商店」;管理员终端除外);
+5. 把同一批 `.vpx` **推进插件商店**(`publish-market` 任务,见下文「推进插件商店」);
 6. 开一个 `chore/version-<版本>` 的 PR 把版本号回写 `main`,等你手动合。
 
 ### 推进插件商店
@@ -132,11 +132,6 @@ dotnet build plugins/VelaShell.Plugin.Redis -t:PackVpx     # 落 bin/vpx/*.vpx
    可选变量 `MARKET_URL`(默认 `https://market.easilynet.top`)、`MARKET_OIDC_AUDIENCE`(默认 `velashell-market`)。
 
 新增插件时重复第 1、2 步。重跑同一标签是安全的:已发布的版本商店返回 409,任务当成功处理。
-
-**不进商店的插件**:`release.yml` 里 `publish-market` 任务的 `MARKET_EXCLUDED_PLUGINS`(空格分隔的插件 id)
-列出的插件不推商店,只挂在 Release 上供下载手工安装,上面的第 1、2 步对它们不适用。目前只有管理员终端
-(`velashell.elevated-terminal`):包里带提权宿主 `VelaShell.ElevatedTerminal.Host.exe`,商店的静态检测对包内
-`.exe` 一律拒收(`CONTENT_BLOCKED_TYPE`),可信发布也照样过检测,推上去只会让这个任务失败。
 
 本地也可以先跑一遍:
 
