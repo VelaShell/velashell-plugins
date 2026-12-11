@@ -16,9 +16,9 @@
   <ItemGroup Label="VelaShell 插件 SDK(源码在 VelaShell/velashell-plugin-sdk,.Build 与 .Testing 同版本、同一次发布)">
     <!-- 插件工程需要这个包提供契约程序集、plugin.json 处理、清单编译期校验与
          `dotnet build -t:PackVpx`;UI 插件的 Avalonia/AXAML 编译资产由下方目标宿主条目拥有。 -->
-    <PackageVersion Include="VelaShell.PluginSdk.Build" Version="3.1.0" />
+    <PackageVersion Include="VelaShell.PluginSdk.Build" Version="3.1.1" />
     <!-- 测试替身:TestPluginContext 与各能力的内存实现,不起宿主即可测插件逻辑。 -->
-    <PackageVersion Include="VelaShell.PluginSdk.Testing" Version="3.1.0" />
+    <PackageVersion Include="VelaShell.PluginSdk.Testing" Version="3.1.1" />
   </ItemGroup>
   <ItemGroup Label="Avalonia target-host compile/test assets">
     <!-- These are the target host's shared versions. UI plugins reference the compile
