@@ -15,7 +15,7 @@ namespace VelaShell.Plugin.Mongo.Ui.GridFs;
 /// </summary>
 internal sealed class GridFsThumbnailCache(int capacity) : IDisposable
 {
-    private readonly Dictionary<string, LinkedListNode<(string Key, Bitmap? Bitmap)>> _map = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, LinkedListNode<(string Key, Bitmap? Bitmap)>> _map = [with(StringComparer.Ordinal)];
     private readonly LinkedList<(string Key, Bitmap? Bitmap)> _order = new();
 
     /// <summary>当前条数。</summary>

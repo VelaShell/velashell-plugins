@@ -20,8 +20,8 @@ public sealed class VncFilePanelTests
         internal Exception? AccessFailure { get; set; }
         internal int DriveListCount { get; private set; }
         internal List<VncRemoteDrive> Drives { get; } = [new("C:\\", 'l')];
-        internal Dictionary<string, List<VncRemoteEntry>> Folders { get; } = new(StringComparer.Ordinal);
-        internal Dictionary<string, byte[]> Contents { get; } = new(StringComparer.Ordinal);
+        internal Dictionary<string, List<VncRemoteEntry>> Folders { get; } = [with(StringComparer.Ordinal)];
+        internal Dictionary<string, byte[]> Contents { get; } = [with(StringComparer.Ordinal)];
         internal List<string> Calls { get; } = [];
         public bool IsGranted { get; private set; }
 
@@ -156,11 +156,11 @@ public sealed class VncFilePanelTests
             Assert.AreEqual(width / 2d, origin.X + panel.Bounds.Width / 2, 1d);
             Assert.AreEqual((height - 24) / 2d, origin.Y + panel.Bounds.Height / 2, 1d);
             Assert.IsTrue(origin.X >= 0 && origin.Y >= 0);
-            Assert.IsTrue(origin.X + panel.Bounds.Width <= width);
-            Assert.IsTrue(origin.Y + panel.Bounds.Height <= height - 24);
+            Assert.IsLessThanOrEqualTo(width, origin.X + panel.Bounds.Width);
+            Assert.IsLessThanOrEqualTo(height - 24, origin.Y + panel.Bounds.Height);
             await Task.Delay(500);
             Dispatcher.UIThread.RunJobs();
-            Assert.AreSequenceEqual(initialResizes, session.Resizes.ToArray(), "opening files must not send SetDesktopSize");
+            Assert.AreSequenceEqual(initialResizes, [.. session.Resizes], "opening files must not send SetDesktopSize");
 
             if (i == 0) { Click(panel, "VncFilesClose"); }
             else { view.ToggleFiles(); }
@@ -170,7 +170,7 @@ public sealed class VncFilePanelTests
             Assert.IsTrue(view.Desktop.IsFocused);
             await Task.Delay(500);
             Dispatcher.UIThread.RunJobs();
-            Assert.AreSequenceEqual(initialResizes, session.Resizes.ToArray(), "closing files must not send SetDesktopSize");
+            Assert.AreSequenceEqual(initialResizes, [.. session.Resizes], "closing files must not send SetDesktopSize");
         }
         window.Close();
     });
@@ -205,7 +205,7 @@ public sealed class VncFilePanelTests
             Assert.AreEqual(desktopBounds, view.Desktop.Bounds);
             await Task.Delay(500);
             Dispatcher.UIThread.RunJobs();
-            Assert.AreSequenceEqual(initialResizes, session.Resizes.ToArray());
+            Assert.AreSequenceEqual(initialResizes, [.. session.Resizes]);
             Assert.IsEmpty(session.Pointer, "dragging the dialog must not reach the remote desktop");
         }
         window.Close();
@@ -312,7 +312,7 @@ public sealed class VncFilePanelTests
             Assert.IsTrue(view.Desktop.IsFocused);
             await Task.Delay(100);
             Assert.IsEmpty(session.Keys, "dialog dismissal must not send Escape to the remote desktop");
-            Assert.IsFalse(files.Calls.Any(static call => call.StartsWith("mkdir", StringComparison.Ordinal)));
+            Assert.DoesNotContain(static call => call.StartsWith("mkdir", StringComparison.Ordinal), files.Calls);
         }
         window.Close();
     });
@@ -358,18 +358,18 @@ public sealed class VncFilePanelTests
         (VncWorkspaceView view, VncFilePanel panel, Window window) = await OpenAsync(session, context, new FakeLocal());
         await using (view)
         {
-            Assert.AreSequenceEqual(new[] { "access", "list C:\\" }, files.Calls.ToArray());
+            Assert.AreSequenceEqual(["access", "list C:\\"], [.. files.Calls]);
             Assert.AreEqual("C:\\", panel.Directory, "LibVNC's single drive (C:\\ = /) opens directly");
             Assert.HasCount(2, panel.Items);
             Assert.AreEqual(VncFileDialog.DefaultWidth, panel.Bounds.Width);
             Assert.AreEqual(VncFileDialog.DefaultHeight, panel.Bounds.Height);
-            StringAssert.Contains(panel.StatusText, "2 items");
+            Assert.Contains("2 items", panel.StatusText);
 
             Select(panel, "docs");
             Find<ListBox>(panel, "VncFilesList").RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
             await panel.Operation!;
             Assert.AreEqual("C:\\docs\\", panel.Directory);
-            StringAssert.Contains(panel.StatusText, "empty", panel.StatusText);
+            Assert.Contains("empty", panel.StatusText, panel.StatusText);
             Click(panel, "VncFilesUp");
             await panel.Operation!;
             Assert.AreEqual("C:\\", panel.Directory);
@@ -382,7 +382,7 @@ public sealed class VncFilePanelTests
             Assert.IsFalse(panel.IsVisible);
             view.ToggleFiles();
             Assert.IsTrue(panel.IsVisible);
-            Assert.AreEqual(1, files.Calls.Count(static c => c == "access"), "access is asked once");
+            Assert.ContainsSingle(static c => c == "access", files.Calls, "access is asked once");
         }
         window.Close();
     });
@@ -417,11 +417,11 @@ public sealed class VncFilePanelTests
             {
                 Assert.AreEqual(new Loc(locale)["FilesUnsupported"], panel.StatusText);
                 Assert.AreEqual(panel.StatusText, ToolTip.GetTip(Find<TextBlock>(panel, "VncFilesStatus")), "the full explanation remains available despite status-line trimming");
-                StringAssert.Contains(panel.StatusText, "TigerVNC");
-                StringAssert.Contains(panel.StatusText, "SFTP");
+                Assert.Contains("TigerVNC", panel.StatusText);
+                Assert.Contains("SFTP", panel.StatusText);
                 Assert.IsEmpty(panel.Items);
                 Assert.AreEqual(0, files.DriveListCount);
-                Assert.AreSequenceEqual(new[] { "access" }, files.Calls.ToArray());
+                Assert.AreSequenceEqual(["access"], [.. files.Calls]);
                 Assert.IsFalse(files.IsGranted);
                 Assert.IsFalse(panel.IsBusy);
                 Assert.IsFalse(Find<Button>(panel, "VncFilesUpload").IsEnabled);
@@ -448,7 +448,7 @@ public sealed class VncFilePanelTests
             Click(panel, "VncFilesUpload");
             Dispatcher.UIThread.RunJobs();
             Assert.IsTrue(panel.PromptVisible, "replacing a.txt needs a confirmation");
-            Assert.IsFalse(files.Calls.Any(static c => c.StartsWith("upload", StringComparison.Ordinal)));
+            Assert.DoesNotContain(static c => c.StartsWith("upload", StringComparison.Ordinal), files.Calls);
             panel.Answer("");
             await Until(() => panel.StatusText.Contains("Uploaded", StringComparison.Ordinal));
             await panel.Operation!;
@@ -458,8 +458,8 @@ public sealed class VncFilePanelTests
             Assert.Contains("upload C:\\new.bin 1", files.Calls);
             Assert.DoesNotContain("delete C:\\new.bin", files.Calls);
             byte[] uploaded = files.Contents["C:\\a.txt"];
-            Assert.AreSequenceEqual(new byte[] { 9, 9 }, uploaded);
-            StringAssert.Contains(panel.StatusText, "Uploaded 2 file(s).");
+            Assert.AreSequenceEqual("\t\t"u8.ToArray(), uploaded);
+            Assert.Contains("Uploaded 2 file(s).", panel.StatusText);
         }
         window.Close();
     });
@@ -528,7 +528,7 @@ public sealed class VncFilePanelTests
         var window = new Window { Width = 800, Height = 600, Content = view };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        StringAssert.Contains(view.StatusText, " · Audio");
+        Assert.Contains(" · Audio", view.StatusText);
         session.AudioActive = false;
         session.FailAudio(new IOException("no device"));
         Dispatcher.UIThread.RunJobs();

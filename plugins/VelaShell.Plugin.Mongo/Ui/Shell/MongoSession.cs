@@ -4,6 +4,7 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using VelaShell.Plugin.Mongo.Bson;
 using VelaShell.Plugin.Mongo.Core;
+using VelaShell.PluginSdk.Hosting;
 using VelaShell.PluginSdk.Logging;
 
 namespace VelaShell.Plugin.Mongo.Ui;
@@ -53,6 +54,9 @@ internal sealed class MongoSession : IMongoWorkspace, IDisposable
 
     /// <inheritdoc />
     public MongoConnection Connection => Link.Connection;
+
+    /// <inheritdoc />
+    public IPluginWorkers Workers => Shell.Context.Workers;
 
     /// <inheritdoc />
     public Loc Loc => Shell.Loc;

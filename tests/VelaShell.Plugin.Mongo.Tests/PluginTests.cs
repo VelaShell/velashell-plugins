@@ -118,7 +118,7 @@ public sealed class PluginTests
         string json = File.ReadAllText(path);
         Assert.Contains("\"onCommand:velashell.mongo.open\"", json);
         Assert.Contains("\"commands\"", json);
-        Assert.Contains("\"minSdkVersion\": \"2.0.4\"", json);
+        Assert.Contains("\"minSdkVersion\": \"3.1.0\"", json);
         Assert.IsFalse(json.Contains("\"workspaces\"", StringComparison.Ordinal), "不再出现在宿主的新建连接窗口里");
         Assert.IsFalse(json.Contains("onWorkspace:", StringComparison.Ordinal));
     }

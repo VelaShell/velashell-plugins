@@ -17,12 +17,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="VelaShell.Plugin.Rdp.Tests" />
-    <InternalsVisibleTo Include="VelaShell.Plugin.Rdp" />
     <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="ManagedCodecs.H264" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" TargetPath="VelaShell.Rdp.THIRD-PARTY-NOTICES.txt" />
+         CopyToPublishDirectory="PreserveNewest" TargetPath="VelaShell.Rdp.THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VelaShell.Plugin.Rdp.Tests" />
+    <InternalsVisibleTo Include="VelaShell.Plugin.Rdp.WorkerFixture" />
+    <InternalsVisibleTo Include="VelaShell.Plugin.Rdp" />
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,6 @@
 using MongoDB.Bson;
 using VelaShell.Plugin.Mongo.Core;
+using VelaShell.PluginSdk.Hosting;
 using VelaShell.PluginSdk.Logging;
 
 namespace VelaShell.Plugin.Mongo.Ui;
@@ -125,6 +126,11 @@ internal interface IMongoWorkspace : IWorkbench
 {
     /// <summary>连接。</summary>
     MongoConnection Connection { get; }
+
+    /// <summary>
+    /// 后台 worker 能力(导出 / 导入在独立进程里跑);默认不支持,调用方退回进程内。
+    /// </summary>
+    IPluginWorkers Workers => UnsupportedPluginWorkers.Instance;
 
     /// <summary>持久化键里用的连接标识(已保存连接的 id,不含凭据)。</summary>
     string ConnectionKey { get; }

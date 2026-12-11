@@ -74,8 +74,8 @@ public sealed class RdpQuickBallTests
         await using RdpWorkspaceView view = Open(session, context, out Window window);
         view.QuickBall.Expand();
         Click(view, id);
-        await WaitFor(() => session.Input.Count == expected.Split(' ').Length);
-        Assert.AreEqual(expected, string.Join(' ', session.Input));
+        await WaitFor(() => session._input.Count == expected.Split(' ').Length);
+        Assert.AreEqual(expected, string.Join(' ', session._input));
         Assert.IsFalse(view.QuickBall.IsExpanded);
         window.Close();
     });
@@ -92,27 +92,27 @@ public sealed class RdpQuickBallTests
         context.FakeClipboard.Text = "P@ss word";
         quick.Expand();
         Click(view, "TypeClipboard");
-        await WaitFor(() => session.Input.Count == 1);
-        Assert.AreEqual("'P@ss word'", session.Input[0]);
+        await WaitFor(() => session._input.Count == 1);
+        Assert.AreEqual("'P@ss word'", session._input[0]);
         Assert.IsFalse(quick.IsExpanded);
 
         // Line breaks would press Enter (a console runs them): the first click only arms and explains.
-        session.Input.Clear();
+        session._input.Clear();
         context.FakeClipboard.Text = "user\tpass\r\nnext";
         quick.Expand();
         Click(view, "TypeClipboard");
         await Settle();
-        Assert.IsEmpty(session.Input);
+        Assert.IsEmpty(session._input);
         Assert.IsTrue(quick.IsArmed("TypeClipboard"));
         Assert.AreEqual("Click again", LabelOf(view, "TypeClipboard"));
         StringAssertContains(Find<TextBlock>(view, "RdpStatus").Text, "Line breaks are sent as Enter");
         Click(view, "TypeClipboard");
-        await WaitFor(() => session.Input.Count == 7);
-        Assert.AreEqual("'user' f+ f- 'pass' 1c+ 1c- 'next'", string.Join(' ', session.Input));
+        await WaitFor(() => session._input.Count == 7);
+        Assert.AreEqual("'user' f+ f- 'pass' 1c+ 1c- 'next'", string.Join(' ', session._input));
         Assert.IsFalse(quick.IsExpanded);
 
         // Long text is confirmed against the text that was shown: a changed clipboard re-arms instead of typing.
-        session.Input.Clear();
+        session._input.Clear();
         context.FakeClipboard.Text = new string('a', 150);
         quick.Expand();
         Click(view, "TypeClipboard");
@@ -120,21 +120,21 @@ public sealed class RdpQuickBallTests
         context.FakeClipboard.Text = new string('b', 150);
         Click(view, "TypeClipboard");
         await Settle();
-        Assert.IsEmpty(session.Input);
+        Assert.IsEmpty(session._input);
         Assert.IsTrue(quick.IsArmed("TypeClipboard"));
         Click(view, "TypeClipboard");
-        await WaitFor(() => session.Input.Count == 1);
-        Assert.AreEqual("'" + new string('b', 150) + "'", session.Input[0]);
+        await WaitFor(() => session._input.Count == 1);
+        Assert.AreEqual("'" + new string('b', 150) + "'", session._input[0]);
 
         // Over the limit or empty: refused with a status-bar notice, nothing typed.
         foreach ((string? text, string notice) in new[] { (new string('c', RdpWorkspaceView.TypeLimit + 1), "too long"), (null, "no text") })
         {
-            session.Input.Clear();
+            session._input.Clear();
             context.FakeClipboard.Text = text;
             quick.Expand();
             Click(view, "TypeClipboard");
             await Settle();
-            Assert.IsEmpty(session.Input);
+            Assert.IsEmpty(session._input);
             Assert.IsFalse(quick.IsExpanded);
             StringAssertContains(Find<TextBlock>(view, "RdpStatus").Text, notice);
         }
@@ -152,11 +152,11 @@ public sealed class RdpQuickBallTests
         PressEscape(view.Desktop);
         Assert.IsFalse(view.QuickBall.IsExpanded);
         await Settle();
-        Assert.IsEmpty(session.Input);
+        Assert.IsEmpty(session._input);
         // With the fan closed, Esc is an ordinary remote key again.
         PressEscape(view.Desktop);
-        await WaitFor(() => session.Input.Count == 1);
-        Assert.AreEqual("1+", session.Input[0]);
+        await WaitFor(() => session._input.Count == 1);
+        Assert.AreEqual("1+", session._input[0]);
         window.Close();
     });
 
@@ -191,7 +191,7 @@ public sealed class RdpQuickBallTests
         window.MouseUp(new Point(600, 300), MouseButton.Left);
         Assert.IsFalse(quick.IsExpanded);
         await Settle();
-        Assert.IsEmpty(session.Mouse, "Pointer input on the ball or the dimmed backdrop must not reach the remote.");
+        Assert.IsEmpty(session._mouse, "Pointer input on the ball or the dimmed backdrop must not reach the remote.");
         window.Close();
     });
 
@@ -294,7 +294,7 @@ public sealed class RdpQuickBallTests
     });
 
     private static void StringAssertContains(string? text, string part) =>
-        Assert.AreEqual(true, text?.Contains(part, StringComparison.OrdinalIgnoreCase), $"\"{text}\" should contain \"{part}\"");
+        Assert.IsTrue(text?.Contains(part, StringComparison.OrdinalIgnoreCase), $"\"{text}\" should contain \"{part}\"");
 
     /// <summary>Lets transitions (the snap to the edge) finish: wait out their duration, then tick the render clock.</summary>
     private static async Task Animate()

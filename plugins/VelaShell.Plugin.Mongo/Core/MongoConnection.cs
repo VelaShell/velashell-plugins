@@ -59,6 +59,12 @@ internal sealed partial class MongoConnection : IAsyncDisposable
     /// <summary>TLS 证书记录器(翻译证书失败时要它手里那张证书)。</summary>
     public TlsTrust? Trust { get; }
 
+    /// <summary>
+    /// 连上这条连接的请求(走跳板时已改写成本地转发端点,含口令,只留在内存里)。
+    /// 后台 worker 凭它另开一条同样的连接;用连接串直接开的连接没有它,为 <see langword="null" />。
+    /// </summary>
+    internal WorkspaceConnectRequest? Request { get; private init; }
+
     /// <summary>服务器身份(连上时探一次,<see cref="RefreshServerAsync" /> 可重探)。</summary>
     public ServerInfo Server { get; private set; } = new("", null, "STANDALONE", "", [], true, "wiredTiger", 0);
 
@@ -97,7 +103,7 @@ internal sealed partial class MongoConnection : IAsyncDisposable
         MongoClientSettings clientSettings = BuildSettings(request, settings, trust);
         var client = new MongoClient(clientSettings);
         string endpoint = DescribeEndpoint(request, settings);
-        var connection = new MongoConnection(client, settings, endpoint, trust, startHeartbeat: true);
+        var connection = new MongoConnection(client, settings, endpoint, trust, startHeartbeat: true) { Request = request };
         try
         {
             await connection.ProbeAsync(cancellationToken).ConfigureAwait(false);
@@ -583,7 +589,7 @@ internal sealed partial class MongoConnection : IAsyncDisposable
         Client.Cluster.Description.Servers
             .Select(static s => s.HeartbeatException)
             .Where(static e => e is not null)
-            .Select(static e => e!);
+            .Select(static e => e);
 
     /// <summary>取一个库。</summary>
     public IMongoDatabase Database(string name) => Client.GetDatabase(name);

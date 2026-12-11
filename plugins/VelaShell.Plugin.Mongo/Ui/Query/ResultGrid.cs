@@ -48,7 +48,7 @@ public sealed class ResultGrid : Control
     // 是纯浪费 —— 内容不变时复用。键里带列宽(截断省略号随宽度变);数据、层、列宽、主题一变就整个清掉。
     private const int CellCacheLimit = 6000;
     private readonly Dictionary<(int Index, int Column, double Width), (FormattedText Text, bool Numeric)> _cellCache = [];
-    private readonly Dictionary<string, FormattedText> _numberCache = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FormattedText> _numberCache = [with(StringComparer.Ordinal)];
     private readonly Dictionary<double, double> _fontSizes = [];
     private Typeface? _mono;
     private Typeface? _ui;

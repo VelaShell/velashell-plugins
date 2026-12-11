@@ -223,7 +223,7 @@ internal sealed class FakeDockerTransport(Func<FakeRequest, FakeResponse> handle
                 string head = Encoding.ASCII.GetString([.. _incoming.GetRange(0, headEnd)]);
                 string[] lines = head.Split("\r\n");
                 string[] requestLine = lines[0].Split(' ');
-                Dictionary<string, string> headers = new(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, string> headers = [with(StringComparer.OrdinalIgnoreCase)];
                 foreach (string line in lines.Skip(1))
                 {
                     int colon = line.IndexOf(':');

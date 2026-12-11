@@ -15,7 +15,7 @@ namespace VelaShell.Plugin.Rdp;
 /// </summary>
 internal static class RdpConnector
 {
-    internal static async Task<IRdpSession> ConnectAsync(WorkspaceConnectRequest request, RdpSettings settings, Loc loc, CancellationToken ct, Action<string>? driveLog = null, INetworkApi? network = null)
+    internal static async Task<IRdpSession> ConnectAsync(WorkspaceConnectRequest request, RdpSettings settings, Loc loc, CancellationToken ct, Action<string>? driveLog = null, INetworkApi? network = null, RdpConnectOperation? workerConnect = null)
     {
         byte[]? pin = settings.CertificateSha256.Length == 64 ? Convert.FromHexString(settings.CertificateSha256) : null;
         // Connect at the size and scale the view will have (the last view's, recorded when it laid out): starting at
@@ -66,6 +66,11 @@ internal static class RdpConnector
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         try
         {
+            if (workerConnect is not null)
+            {
+                return await workerConnect(options, settings.AutoReconnectCookie,
+                    Interlocked.Exchange(ref settings._pendingRedirection, null), linked.Token).ConfigureAwait(false);
+            }
             // A redirection that ended the previous session is followed by this one connection only: should the target
             // be unreachable, later attempts go back to the configured server, which (a broker) routes them again.
             if (Interlocked.Exchange(ref settings._pendingRedirection, null) is { } redirection)

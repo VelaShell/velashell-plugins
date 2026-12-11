@@ -1,6 +1,6 @@
 # VelaShell.Plugin.Mongo —— MongoDB 工作台
 
-> id `velashell.mongo` · 进程内装载 · 命令面板入口(`contributes.commands`,与 Docker 面板同一个路数) · `minSdkVersion` 2.0.4
+> id `velashell.mongo` · 进程内装载 · 命令面板入口(`contributes.commands`,与 Docker 面板同一个路数) · `minSdkVersion` 3.1.0
 
 照设计稿 `velashell-plugin-mongo.pen`(仓库根,24 个画板)实现的 MongoDB 客户端:
 Navicat 式的对象树与大图标工具栏,补齐 Compass 的聚合管道、Schema 分析、索引建议与 GridFS;
@@ -20,7 +20,7 @@ Navicat 式的对象树与大图标工具栏,补齐 Compass 的聚合管道、Sc
 | `Shell/` | mongosh 语句解析与执行、补全、代码导出;`MongoVocabulary` 是阶段/运算符/方法的双语词汇表 |
 | `Staging/` | 网格的暂存区:字段级修改、新增、删除,乐观并发提交与撤销 |
 | `Analysis/` | 执行计划解析、Schema 抽样分析、$jsonSchema 生成与客户端预检、索引建议、查询形状 |
-| `Transfer/` | 导出(JSON / CSV / XLSX / BSON 转储 / Shell 脚本)、导入解析、跨连接复制 |
+| `Transfer/` | 导出(JSON / CSV / XLSX / BSON 转储 / Shell 脚本)、导入解析、跨连接复制;导出与导入经 `MongoTransfer` 交给后台 worker(`MongoTransferWorker`)跑,宿主不支持时退回进程内 |
 | `Ui/Shell/` | 工作台外壳:工具栏、对象树(根上是全部已保存的连接)、对象标签、覆盖层、状态条、写护栏;`MongoSession` 是一条连着的连接(标签页拿到的 `IMongoWorkspace`),`ConnectionStateTab*` 是连接中 / 连接失败的占位标签 |
 | `Ui/<分区>/` | 各对象标签页与对话框:Collection、Query、Pipeline、GridFs、Design、Objects、Monitor、Profiler、Users、Transfer、Dialogs(含新建 / 编辑连接 `ConnectionDialog*`) |
 | `Ui/Editor/` | `CodeEditor`(AvaloniaEdit 封装:高亮、补全弹层、诊断波浪线、整行标记) |

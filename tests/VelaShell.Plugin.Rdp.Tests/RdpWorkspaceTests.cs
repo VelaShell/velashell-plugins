@@ -77,11 +77,11 @@ public sealed class RdpWorkspaceTests
         sessions[0].Disconnect();
         Assert.AreEqual(ProtocolSessionState.Faulted, document.Status.State);
         await document.ReconnectAsync();
-        Assert.AreEqual(1, sessions[0].DisposeCount);
+        Assert.AreEqual(1, sessions[0]._disposeCount);
         Assert.AreEqual(ProtocolSessionState.Connected, document.Status.State);
         await document.DisposeAsync();
         await document.DisposeAsync();
-        Assert.AreEqual(1, sessions[1].DisposeCount);
+        Assert.AreEqual(1, sessions[1]._disposeCount);
         Assert.AreEqual(ProtocolSessionState.Closed, document.Status.State);
     }
 
@@ -156,7 +156,7 @@ public sealed class RdpWorkspaceTests
         await entered.Task;
         await provider.DisposeAsync();
         _ = await Assert.ThrowsAsync<OperationCanceledException>(() => opening);
-        Assert.AreEqual(1, session.DisposeCount);
+        Assert.AreEqual(1, session._disposeCount);
         Assert.AreEqual(ProtocolSessionState.Closed, document.Status.State);
     }
 }

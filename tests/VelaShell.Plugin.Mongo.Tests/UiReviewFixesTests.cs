@@ -4,7 +4,6 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using VelaShell.Plugin.Mongo.Core;
 using VelaShell.Plugin.Mongo.Shell;
-using VelaShell.Plugin.Mongo.Staging;
 using VelaShell.Plugin.Mongo.Ui;
 using VelaShell.PluginSdk.Testing;
 
@@ -152,8 +151,8 @@ public sealed class UiReviewFixesTests
         Assert.Contains("replicaSet=rs0", clean);
 
         const string plain = "mongodb://h1:27017/?directConnection=true";
-        Assert.AreEqual((plain, (string?)null, (string?)null), ConnectionDialogViewModel.StripCredentials(plain));
-        Assert.AreEqual(("not a uri", (string?)null, (string?)null), ConnectionDialogViewModel.StripCredentials("not a uri"));
+        Assert.AreEqual((plain, null, null), ConnectionDialogViewModel.StripCredentials(plain));
+        Assert.AreEqual(("not a uri", null, null), ConnectionDialogViewModel.StripCredentials("not a uri"));
     }
 
     // ── 4. 限时解锁挂在连接上 ──────────────────────────────────────────────
@@ -367,7 +366,7 @@ public sealed class UiReviewFixesTests
             CollectionCell cell = tab.Rows[0].CellOf(last)!;
             tab.BeginCellEdit(cell);
             await Screens.PumpAsync(5);
-            Assert.IsTrue(view.Grid.List.GetVisualDescendants().OfType<GridEditBox>().Any(), "the editor of an off-screen column is realized after scrolling");
+            Assert.IsNotEmpty(view.Grid.List.GetVisualDescendants().OfType<GridEditBox>(), "the editor of an off-screen column is realized after scrolling");
             CollectionTabViewModel.CancelCellEdit(cell);
         }
         finally

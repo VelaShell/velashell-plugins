@@ -102,7 +102,7 @@ public sealed class ManagedRdpGfxTests
             string replay = capture + ".replay";
             Assert.IsTrue(File.Exists(Path.Combine(replay, "final.png")));
             string trace = File.ReadAllText(Path.Combine(replay, "trace.txt"));
-            StringAssert.Contains(trace, "SolidFill surface=1 color=0x00112233 rects=16,16-32,32");
+            Assert.Contains("SolidFill surface=1 color=0x00112233 rects=16,16-32,32", trace);
             string[] grid = File.ReadAllLines(Path.Combine(replay, "last-writer.txt"));
             int fillLine = Array.FindIndex(File.ReadAllLines(Path.Combine(replay, "trace.txt")), l => l.Contains("SolidFill")) + 1;
             Assert.AreEqual($"001: 0 {fillLine}", grid[2], "Cell (1,1) was painted by the fill, (0,1) never.");

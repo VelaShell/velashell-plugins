@@ -35,7 +35,7 @@ internal static class RdpClipboardCodec
     internal static byte[] EncodeRichTextBytes(byte[] data)
     {
         if (data.Length > MaxPayload) { throw new InvalidDataException("Clipboard rich text is too large."); }
-        return data.ToArray();
+        return [.. data];
     }
 
     internal static string DecodeRichText(byte[] data)

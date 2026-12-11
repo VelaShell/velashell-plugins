@@ -1,4 +1,5 @@
 using VelaShell.PluginSdk;
+using VelaShell.PluginSdk.Hosting;
 using VelaShell.PluginSdk.Protocols;
 using VelaShell.PluginSdk.Workspaces;
 using VelaShell.Rdp;
@@ -9,6 +10,7 @@ internal sealed class RdpWorkspaceProvider : IWorkspaceProvider, IAsyncDisposabl
 {
     private readonly IPluginContext _context;
     private readonly RdpSessionFactory _factory;
+    private readonly RdpWorkerPool? _workers;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly CancellationTokenRegistration _hostShutdown;
     private readonly Lock _gate = new();
@@ -23,6 +25,7 @@ internal sealed class RdpWorkspaceProvider : IWorkspaceProvider, IAsyncDisposabl
     {
         _context = context;
         _loc = loc;
+        _workers = factory is null && context.Workers is not UnsupportedPluginWorkers ? new(context.Workers) : null;
         _factory = Logged(factory ?? DefaultFactory);
         _hostShutdown = context.Shutdown.Register(() => { _ = DisposeAsync().AsTask(); });
     }
@@ -54,28 +57,29 @@ internal sealed class RdpWorkspaceProvider : IWorkspaceProvider, IAsyncDisposabl
                 // existing TLS fallback for this case; only a TLS-only X.224 answer is a downgrade.
                 session = await inner(request, settings, loc, ct).ConfigureAwait(false);
             }
-            if (session is RdpManagedSession { TlsFallbackCause: { } tlsCause })
+            RdpWorkerState state = RdpWorkerState.From(session);
+            if (state is { TlsFallbackCause: { } tlsCause })
             {
-                _context.Log.Warn($"RDP {request.Host}:{request.Port}: TLS 1.3 failed during NLA ({RdpConnectionException.Describe(tlsCause)}); " +
+                _context.Log.Warn($"RDP {request.Host}:{request.Port}: TLS 1.3 failed during NLA ({RdpConnectionException.Describe(tlsCause.Restore())}); " +
                     "connected with TLS 1.2 instead, and later connections to this server in this session start with TLS 1.2.");
             }
 
-            if (session is RdpManagedSession { SmartCardUnavailable: { } smartCardReason })
+            if (RdpWorkerState.From(session) is { SmartCardUnavailable: { } smartCardReason })
             {
                 _context.Log.Warn($"RDP {request.Host}:{request.Port}: smart-card redirection is not available ({smartCardReason}); connected without it.");
             }
 
-            if (session is RdpManagedSession { RedirectedTo: { } redirectedTo })
+            if (RdpWorkerState.From(session) is { RedirectedTo: { } redirectedTo })
             {
                 _context.Log.Info($"RDP {request.Host}:{request.Port}: the connection broker redirected the session to {redirectedTo}.");
             }
 
-            if (session is RdpManagedSession { NlaRefusal: { } refusal })
+            if (RdpWorkerState.From(session).NlaRefusal?.Restore() is RdpNlaRefusedException refusal)
             {
                 _context.Log.Warn($"RDP {request.Host}:{request.Port}: the server refused NLA before any credentials were sent " +
                     $"({refusal.Detail}{(refusal.Auth is { } a ? "; " + a : "")}); connected with TLS security instead (security layer: Auto).");
             }
-            else if (!pinned && settings.Security == RdpSecurity.Auto && session is RdpManagedSession { Security: RdpSecurity.Nla })
+            else if (!pinned && settings.Security == RdpSecurity.Auto && RdpWorkerState.From(session) is { Security: RdpSecurity.Nla })
             {
                 try { await _context.Storage.SetAsync(nlaKey, true, ct).ConfigureAwait(false); }
                 catch (Exception storeError) when (storeError is not OperationCanceledException) { _context.Log.Warn("Could not record the RDP host's NLA use.", storeError); }
@@ -163,7 +167,8 @@ internal sealed class RdpWorkspaceProvider : IWorkspaceProvider, IAsyncDisposabl
         finally { lock (_gate) { if (--_opens == 0 && _disposed) { _ = _drained.TrySetResult(); } } }
     }
     private Task<IRdpSession> DefaultFactory(WorkspaceConnectRequest request, RdpSettings settings, Loc loc, CancellationToken ct) =>
-        RdpConnector.ConnectAsync(request, settings, loc, ct, message => _context.Log.Info(message), _context.Network);
+        RdpConnector.ConnectAsync(request, settings, loc, ct, message => _context.Log.Info(message), _context.Network,
+            _workers is null ? null : (options, cookie, redirection, token) => RdpWorkerSession.ConnectAsync(_workers, _context, options, cookie, redirection, token));
 
     private void Closed(RdpWorkspaceDocument document)
     {
@@ -195,8 +200,14 @@ internal sealed class RdpWorkspaceProvider : IWorkspaceProvider, IAsyncDisposabl
             documents = [.. _documents];
         }
 
-        await Task.WhenAll(documents.Select(static document => document.DisposeAsync().AsTask())).ConfigureAwait(false);
-        _hostShutdown.Dispose();
-        _shutdown.Dispose();
+        try
+        {
+            await Task.WhenAll(documents.Select(static document => document.DisposeAsync().AsTask())).ConfigureAwait(false);
+        }
+        finally
+        {
+            try { if (_workers is not null) { await _workers.DisposeAsync().ConfigureAwait(false); } }
+            finally { _hostShutdown.Dispose(); _shutdown.Dispose(); }
+        }
     }
 }

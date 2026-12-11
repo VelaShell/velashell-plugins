@@ -17,7 +17,14 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
     <ProjectReference Include="..\..\plugins\VelaShell.Plugin.Rdp\VelaShell.Plugin.Rdp.csproj" />
     <ProjectReference Include="..\..\src\VelaShell.Rdp\VelaShell.Rdp.csproj" />
+    <ProjectReference Include="../VelaShell.Plugin.Rdp.WorkerFixture/VelaShell.Plugin.Rdp.WorkerFixture.csproj" ReferenceOutputAssembly="false" />
     <None Include="..\..\plugins\VelaShell.Plugin.Rdp\plugin.json" Link="rdp-plugin.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures\Gfx\*.h264" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="CopyRdpWorkerFixture" AfterTargets="Build">
+    <ItemGroup>
+      <RdpWorkerFixtureFiles Include="$(MSBuildProjectDirectory)/../VelaShell.Plugin.Rdp.WorkerFixture/bin/$(Configuration)/$(TargetFramework)/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(RdpWorkerFixtureFiles)" DestinationFiles="@(RdpWorkerFixtureFiles->'$(TargetDir)worker-fixture/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

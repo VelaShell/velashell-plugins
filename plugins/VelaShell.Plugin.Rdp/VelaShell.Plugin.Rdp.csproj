@@ -9,8 +9,15 @@
     <PackageReference Include="VelaShell.PluginSdk.Build" />
     <!-- Compile-time Avalonia assets come from the target host; runtime assets stay excluded. -->
     <PackageReference Include="Avalonia" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The pure-managed RDP engine, released standalone (MIT). Its DLL rides in this plugin's .vpx. -->
     <ProjectReference Include="..\..\src\VelaShell.Rdp\VelaShell.Rdp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="VelaShell.Plugin.Rdp.Tests" />
+    <InternalsVisibleTo Include="VelaShell.Plugin.Rdp.WorkerFixture" />
   </ItemGroup>
 </Project>

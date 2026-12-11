@@ -20,6 +20,7 @@ public sealed partial class Loc
         ("Xfer_Completed", "Completed", "已完成"),
         ("Xfer_Cancelled", "Cancelled", "已取消"),
         ("Xfer_Failed", "Failed", "失败"),
+        ("Xfer_WorkerExited", "The background transfer process exited unexpectedly", "后台传输进程意外退出"),
         ("Xfer_Rate", "{0} docs/s", "{0} 文档/s"),
         ("Xfer_Log", "Log", "日志"),
 

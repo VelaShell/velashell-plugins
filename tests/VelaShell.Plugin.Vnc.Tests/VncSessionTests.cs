@@ -386,6 +386,6 @@ public sealed class VncSessionTests
         session.Disconnected += failure => ended.TrySetResult(failure);
         Exception? cause = await ended.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.IsInstanceOfType<VncProtocolException>(cause);
-        StringAssert.Contains(cause!.Message, "77");
+        Assert.Contains("77", cause!.Message);
     }
 }

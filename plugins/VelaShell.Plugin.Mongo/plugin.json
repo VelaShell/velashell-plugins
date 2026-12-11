@@ -11,7 +11,8 @@
   // 再在上面开 TCP 流(IRemoteTunnelApi.OpenTcpAsync)。前者是 2.0.1 才有的面,apiLevel 表达不了这一档,
   // 所以钉 minSdkVersion(同 DockerPanel)。现在用到的最高一档是 2.0.4 的 PluginIcon
   // (经 PanelOptions.Icon 自报工作台的页签图标)。
-  "minSdkVersion": "2.0.4",
+  // 3.1.0:导出 / 导入经 IPluginContext.Workers 放进后台 worker 进程(宿主不支持时退回进程内)。
+  "minSdkVersion": "3.1.0",
   "license": "MIT",
   "homepage": "https://github.com/joesdu/VelaShell",
   // 命令贡献:发现期就进命令面板(**不装载本程序集**),用户按下它才触发下面的惰性激活 ——
