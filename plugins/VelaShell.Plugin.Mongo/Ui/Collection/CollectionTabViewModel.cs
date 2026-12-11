@@ -557,10 +557,10 @@ internal sealed partial class CollectionTabViewModel : WorkspaceTab
         public List<string> Order { get; } = [];
 
         /// <summary>字段 → 各类型出现次数。</summary>
-        public Dictionary<string, Dictionary<BsonKind, int>> Kinds { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, Dictionary<BsonKind, int>> Kinds { get; } = [with(StringComparer.Ordinal)];
 
         /// <summary>字段 → 显示文本的最大长度(封顶 40 就不再量)。</summary>
-        public Dictionary<string, int> Lengths { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, int> Lengths { get; } = [with(StringComparer.Ordinal)];
 
         /// <summary>统计一组文档。</summary>
         public static ColumnScan Of(IReadOnlyList<BsonDocument> documents)

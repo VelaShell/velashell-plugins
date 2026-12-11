@@ -71,7 +71,7 @@ public sealed class ExplainPlanSbeTests
         Assert.AreEqual("IXSCAN status_1_createdAt_-1", plan.Summary);
         Assert.IsTrue(plan.IsAggregate);
         Assert.IsTrue(plan.HasExecutionStats);
-        Assert.IsFalse(plan.Tree.Any(static s => s.Name is "project" or "group" or "ixseek"), "槽位阶段不进树");
+        Assert.DoesNotContain(static s => s.Name is "project" or "group" or "ixseek", plan.Tree, "槽位阶段不进树");
     }
 
     [TestMethod]

@@ -43,8 +43,8 @@ public sealed class ConnectionPhaseTests
         using var wire = new LicensingTests.ScriptedStream([.. LicensingTests.Frame(LicensingTests.Alert(7, 2)), .. LicensingTests.Frame(confirmActive)]);
         await using RdpConnection connection = LicensingTests.Connection(wire);
         RdpProtocolException failure = await Assert.ThrowsAsync<RdpProtocolException>(() => LicensingTests.Receive(connection));
-        StringAssert.Contains(failure.Message, "PDU type 0x0013");
-        StringAssert.Contains(failure.Message, "0A001300EA0301020304");
+        Assert.Contains("PDU type 0x0013", failure.Message);
+        Assert.Contains("0A001300EA0301020304", failure.Message);
     }
 
     [TestMethod]

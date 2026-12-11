@@ -1211,7 +1211,7 @@ internal sealed class ImportWizardViewModel : XferWizardViewModel
         });
         try
         {
-            ImportResult result = await Task.Run(() => ImportRunner.RunAsync(Workspace.Connection, job, Loc, progress, token), token).ConfigureAwait(true);
+            ImportResult result = await MongoTransfer.ImportAsync(Workspace.Workers, Workspace.Log, Loc, Workspace.Connection, job, progress, token).ConfigureAwait(true);
             settled = true;
             _errorReport = result.ErrorReport;
             _backupFile = result.BackupFile;

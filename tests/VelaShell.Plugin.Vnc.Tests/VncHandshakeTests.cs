@@ -177,8 +177,8 @@ public sealed class VncHandshakeTests
             await c.HoldAsync();
         });
         VncSecurityUnsupportedException ex = await Assert.ThrowsExactlyAsync<VncSecurityUnsupportedException>(() => ConnectAsync(Options(server.Port)));
-        Assert.AreSequenceEqual([6, 113], ex.Offered.ToArray());
-        StringAssert.Contains(ex.Message, "RA2 (6)");
+        Assert.AreSequenceEqual([6, 113], [.. ex.Offered]);
+        Assert.Contains("RA2 (6)", ex.Message);
     }
 
     [TestMethod]

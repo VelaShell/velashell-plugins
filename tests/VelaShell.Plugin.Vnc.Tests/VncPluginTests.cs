@@ -63,7 +63,7 @@ public sealed partial class VncPluginTests
             foreach (string text in row)
             {
                 Assert.IsFalse(string.IsNullOrWhiteSpace(text), key);
-                Assert.AreSequenceEqual(placeholders, Placeholder().Matches(text).Select(static m => m.Value).Order().ToArray(), key);
+                Assert.AreSequenceEqual(placeholders, [.. Placeholder().Matches(text).Select(static m => m.Value).Order()], key);
             }
         }
         Assert.AreEqual("VNC 认证失败：bad", new Loc("zh-CN").Format("AuthFailedReason", "bad"));
@@ -157,7 +157,7 @@ public sealed partial class VncPluginTests
     public void InvalidValuesNameTheField(string key, string value)
     {
         ProtocolConnectionException ex = Assert.ThrowsExactly<ProtocolConnectionException>(() => VncSettings.From(Request(new() { [key] = value }), new("en")));
-        StringAssert.Contains(ex.Message, key);
+        Assert.Contains(key, ex.Message);
     }
 
     [TestMethod]
@@ -190,7 +190,7 @@ public sealed partial class VncPluginTests
             Assert.AreEqual(loc["AllowUnadvertisedFileTransferHint"], field.Hint);
             Assert.IsNotNull(field.VisibleWhen);
             Assert.AreEqual(VncSettings.FileTransferKey, field.VisibleWhen.Key);
-            Assert.AreSequenceEqual(new[] { "true" }, field.VisibleWhen.Values.ToArray());
+            Assert.AreSequenceEqual(["true"], [.. field.VisibleWhen.Values]);
             Assert.IsTrue(field.VisibleWhen.IsSatisfiedBy(key => key == VncSettings.FileTransferKey ? "true" : null));
             Assert.IsFalse(field.VisibleWhen.IsSatisfiedBy(_ => "false"));
             Assert.IsFalse(field.VisibleWhen.IsSatisfiedBy(_ => null));
@@ -284,14 +284,14 @@ public sealed partial class VncPluginTests
         var loc = new Loc("en");
         VncSettings auto = VncSettings.From(Request(), loc), explicitArd = VncSettings.From(Request(new() { [VncSettings.SecurityKey] = "ard" }), loc);
         Assert.IsInstanceOfType<ProtocolAuthenticationException>(VncConnector.Translate(new VncAuthenticationException("nope"), auto, loc));
-        StringAssert.Contains(VncConnector.Translate(new VncAuthenticationException("nope"), auto, loc).Message, "nope");
+        Assert.Contains("nope", VncConnector.Translate(new VncAuthenticationException("nope"), auto, loc).Message);
         Assert.AreEqual(loc["PasswordRequired"], VncConnector.Translate(new VncAuthenticationException(null, true), auto, loc).Message);
         Assert.AreEqual(loc["CredentialsRequired"], VncConnector.Translate(new VncAuthenticationException(null, true, true), explicitArd, loc).Message);
         Exception unsupported = VncConnector.Translate(new VncSecurityUnsupportedException([5, 16], "x"), auto, loc);
         Assert.IsInstanceOfType<ProtocolConnectionException>(unsupported);
-        StringAssert.Contains(unsupported.Message, "Tight (16)");
-        StringAssert.Contains(VncConnector.Translate(new VncSecurityUnsupportedException([2], "x"), explicitArd, loc).Message, "does not offer");
-        StringAssert.Contains(VncConnector.Translate(new VncConnectionException(VncConnectStage.Tls, "handshake failed"), auto, loc).Message, "TLS handshake");
+        Assert.Contains("Tight (16)", unsupported.Message);
+        Assert.Contains("does not offer", VncConnector.Translate(new VncSecurityUnsupportedException([2], "x"), explicitArd, loc).Message);
+        Assert.Contains("TLS handshake", VncConnector.Translate(new VncConnectionException(VncConnectStage.Tls, "handshake failed"), auto, loc).Message);
         Assert.IsNull(VncConnector.DisconnectReason(new VncConnectionLostException("reset"), loc));
         Assert.AreEqual(loc["ByeServerClosed"], VncConnector.DisconnectReason(null, loc));
         Assert.AreEqual(loc["ByeFileTransfer"], VncConnector.DisconnectReason(new VncFileTransferUnsupportedException("x"), loc));

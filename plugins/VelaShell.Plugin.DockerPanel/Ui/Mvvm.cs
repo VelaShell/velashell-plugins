@@ -224,7 +224,7 @@ public sealed class KeyedCollection<T>(Func<T, string> keySelector) : Observable
     /// </summary>
     private void MergeCore(IReadOnlyList<T> snapshot, Func<T, T, T> resolve)
     {
-        HashSet<string> incomingKeys = new(snapshot.Count);
+        HashSet<string> incomingKeys = [with(snapshot.Count)];
         foreach (T item in snapshot)
         {
             _ = incomingKeys.Add(keySelector(item));

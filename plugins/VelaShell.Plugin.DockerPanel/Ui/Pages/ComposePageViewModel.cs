@@ -129,7 +129,7 @@ public sealed class ComposePageViewModel : PageViewModel
     private IReadOnlyDictionary<string, int> _sourceIndex = new Dictionary<string, int>();
     private int _extraNext;
     // 按路径打开 / 新建出来的项目。compose ls 只列"起过的"项目,刷新时不能把它们冲掉。
-    private readonly Dictionary<string, ComposeProject> _manualProjects = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ComposeProject> _manualProjects = [with(StringComparer.Ordinal)];
     private int _lastExitCode;
 
     /// <summary>当前页签。</summary>
@@ -476,7 +476,7 @@ public sealed class ComposePageViewModel : PageViewModel
             }
             // 按 key 就地合并,而不是 Clear + Add:那会把按路径打开的项目冲掉,
             // 每来一条容器事件,选中项都会变成一个不在列表里的孤儿。
-            Dictionary<string, ComposeProject> merged = new(StringComparer.Ordinal);
+            Dictionary<string, ComposeProject> merged = [with(StringComparer.Ordinal)];
             foreach (ComposeProject project in projects)
             {
                 merged[project.Name] = project;
@@ -793,7 +793,7 @@ public sealed class ComposePageViewModel : PageViewModel
     /// </summary>
     private void PublishSourceIndex()
     {
-        Dictionary<string, int> index = new(StringComparer.Ordinal);
+        Dictionary<string, int> index = [with(StringComparer.Ordinal)];
         for (int i = 0; i < Services.Count; i++)
         {
             _ = index.TryAdd(Services[i].Service, i);

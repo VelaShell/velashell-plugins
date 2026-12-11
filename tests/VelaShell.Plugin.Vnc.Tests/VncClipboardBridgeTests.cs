@@ -107,13 +107,13 @@ public sealed class VncClipboardBridgeTests
         Task publish = bridge.PublishLocalAsync();
         try
         {
-            Assert.AreSequenceEqual(["first"], clipboard.Started.ToArray());
+            Assert.AreSequenceEqual(["first"], [.. clipboard.Started]);
             Assert.IsFalse(publish.IsCompleted);
             Assert.AreEqual(0, clipboard.ReadCount);
         }
         finally { release.TrySetResult(); }
         await publish.WaitAsync(Timeout);
-        Assert.AreSequenceEqual(["first", "second"], clipboard.Written.ToArray());
+        Assert.AreSequenceEqual(["first", "second"], [.. clipboard.Written]);
         Assert.AreEqual("second", clipboard.Text);
         Assert.IsEmpty(session.SentClipboard);
     }
@@ -135,7 +135,7 @@ public sealed class VncClipboardBridgeTests
         session.RaiseClipboard("retry");
         await bridge.PublishLocalAsync().WaitAsync(Timeout);
         Assert.AreEqual(2, attempts);
-        Assert.AreSequenceEqual(["retry"], clipboard.Written.ToArray());
+        Assert.AreSequenceEqual(["retry"], [.. clipboard.Written]);
         Assert.AreEqual("retry", clipboard.Text);
         Assert.IsEmpty(session.SentClipboard);
     }
@@ -170,7 +170,7 @@ public sealed class VncClipboardBridgeTests
         {
             Assert.IsTrue(activeToken.IsCancellationRequested);
             await Assert.ThrowsAsync<OperationCanceledException>(() => queuedPublish.WaitAsync(Timeout));
-            Assert.AreSequenceEqual(["active"], clipboard.Started.ToArray());
+            Assert.AreSequenceEqual(["active"], [.. clipboard.Started]);
             Assert.IsEmpty(clipboard.Written);
             Assert.AreEqual(0, clipboard.ReadCount);
             Assert.IsEmpty(session.SentClipboard);

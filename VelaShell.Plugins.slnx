@@ -39,6 +39,7 @@
     <Project Path="tests/VelaShell.Plugin.DockerPanel.Tests/VelaShell.Plugin.DockerPanel.Tests.csproj" />
     <Project Path="tests/VelaShell.Plugin.Mongo.Tests/VelaShell.Plugin.Mongo.Tests.csproj" />
     <Project Path="tests/VelaShell.Plugin.Rdp.Tests/VelaShell.Plugin.Rdp.Tests.csproj" />
+    <Project Path="tests/VelaShell.Plugin.Rdp.WorkerFixture/VelaShell.Plugin.Rdp.WorkerFixture.csproj" />
     <Project Path="tests/VelaShell.Plugin.Redis.Tests/VelaShell.Plugin.Redis.Tests.csproj" />
     <Project Path="tests/VelaShell.Plugin.S3.Tests/VelaShell.Plugin.S3.Tests.csproj" />
     <Project Path="tests/VelaShell.Plugin.Serial.Tests/VelaShell.Plugin.Serial.Tests.csproj" />

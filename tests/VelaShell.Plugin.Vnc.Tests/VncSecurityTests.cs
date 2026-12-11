@@ -19,11 +19,9 @@ public sealed class VncSecurityTests
     }
 
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     public void ManagedDesMatchesThePlatformCipher()
     {
-        // The platform DES is only a cross-check here (Windows ships single DES in CNG; OpenSSL 3 hides it in the
-        // legacy provider, which is exactly why the client carries its own).
-        if (!OperatingSystem.IsWindows()) { Assert.Inconclusive("Single DES is not available from the platform library here."); }
         var random = new Random(1234);
         for (int i = 0; i < 64; i++)
         {
@@ -33,7 +31,7 @@ public sealed class VncSecurityTests
             using var des = DES.Create();
             des.Key = key;
             byte[] expected = des.EncryptEcb(data, PaddingMode.None);
-            byte[] actual = data.ToArray();
+            byte[] actual = [.. data];
             Des.EncryptEcb(key, actual);
             Assert.AreEqual(Convert.ToHexString(expected), Convert.ToHexString(actual), $"key {Convert.ToHexString(key)}");
         }
@@ -45,7 +43,7 @@ public sealed class VncSecurityTests
         byte[] challenge = [.. Enumerable.Range(0, 16).Select(static i => (byte)(i * 17))];
         // "password" mirrored byte by byte is the DES key.
         byte[] key = [.. Encoding.ASCII.GetBytes("password").Select(static b => (byte)(((b * 0x0202020202UL & 0x010884422010UL) % 1023) & 0xFF))];
-        byte[] expected = challenge.ToArray();
+        byte[] expected = [.. challenge];
         Des.EncryptEcb(key, expected);
         Assert.AreEqual(Convert.ToHexString(expected), Convert.ToHexString(VncAuthentication.Respond(challenge, "password")));
         // Only the first eight characters count; a shorter password is zero-padded.

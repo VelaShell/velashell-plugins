@@ -18,7 +18,7 @@ public sealed class VncFileTransferTests
         await c.VersionAsync();
         await c.OfferAsync(1);
         await c.SecurityResultAsync();
-        var (_, encodings) = await c.InitAsync();
+        (bool _, int[]? encodings) = await c.InitAsync();
         Assert.Contains(VncSession.SupportedMessagesEncoding, encodings);
         if (advertise)
         {
@@ -125,7 +125,7 @@ public sealed class VncFileTransferTests
         Assert.AreEqual(UltraFileTransfer.RDirContent, listing.Param);
         Assert.AreEqual((byte)0, listing.Pad, "ANSI names until the server says it is version 4");
         Assert.AreEqual("C:\\home\\", Encoding.UTF8.GetString(listing.Body), "a folder is requested with a trailing backslash");
-        Assert.AreSequenceEqual(new[] { "Alpha", "big.iso", "zeta.txt" }, entries.Select(static e => e.Name).ToArray(), "folders first, \"..\" left out");
+        Assert.AreSequenceEqual(["Alpha", "big.iso", "zeta.txt"], [.. entries.Select(static e => e.Name)], "folders first, \"..\" left out");
         Assert.IsTrue(entries[0].IsDirectory);
         Assert.AreEqual(5L << 32 | 7, entries[1].Size);
         Assert.IsNull(entries[1].Modified);
@@ -357,7 +357,7 @@ public sealed class VncFileTransferTests
         byte[] downloaded = target.ToArray();
         Assert.AreSequenceEqual(expected, downloaded);
         Assert.AreEqual(expected.Length, received);
-        Assert.AreEqual((long)expected.Length, reported[^1]);
+        Assert.AreEqual(expected.Length, reported[^1]);
     }
 
     [TestMethod]
@@ -423,10 +423,10 @@ public sealed class VncFileTransferTests
             }
             else { uploaded.Write(packet.Body); }
         }
-        Assert.IsTrue(packets.Any(static p => p.Size == 1), "compressible blocks go compressed");
+        Assert.Contains(static p => p.Size == 1, packets, "compressible blocks go compressed");
         byte[] received = uploaded.ToArray();
         Assert.AreSequenceEqual(content, received);
-        Assert.AreEqual((long)content.Length, reported[^1]);
+        Assert.AreEqual(content.Length, reported[^1]);
     }
 
     [TestMethod]
@@ -496,7 +496,7 @@ public sealed class VncFileTransferTests
         VncFileTransferException failed = await Assert.ThrowsExactlyAsync<VncFileTransferException>(() => files.DeleteAsync("C:\\locked"));
         Assert.AreEqual(VncFileTransferError.Failed, failed.Error);
 
-        Assert.AreSequenceEqual(new[] { UltraFileTransfer.CDirCreate, UltraFileTransfer.CFileDelete, UltraFileTransfer.CFileRename, UltraFileTransfer.CFileDelete }, commands.Select(static c => c.Param).ToArray());
+        Assert.AreSequenceEqual([UltraFileTransfer.CDirCreate, UltraFileTransfer.CFileDelete, UltraFileTransfer.CFileRename, UltraFileTransfer.CFileDelete], [.. commands.Select(static c => c.Param)]);
         Assert.IsTrue(commands.All(static c => c.Type == UltraFileTransfer.Command));
         Assert.AreEqual("C:\\a.txt*C:\\b.txt", Encoding.UTF8.GetString(commands[2].Body), "old and new names joined by '*'");
         _ = Assert.ThrowsExactly<ArgumentException>(() => files.RenameAsync("C:\\a*", "C:\\b"));
@@ -532,7 +532,7 @@ public sealed class VncFileTransferTests
         Assert.IsTrue(await session.FileTransfer!.RequestAccessAsync());
         VncFileTransferException error = await Assert.ThrowsExactlyAsync<VncFileTransferException>(() => session.FileTransfer.DownloadAsync("C:\\huge.img", new MemoryStream()));
         Assert.AreEqual(VncFileTransferError.Failed, error.Error);
-        StringAssert.Contains(error.Message, "8589934591", "the 33-bit size was understood");
+        Assert.Contains("8589934591", error.Message, "the 33-bit size was understood");
         Assert.HasCount(1, await session.FileTransfer.ListDrivesAsync(), "the high word was consumed: the stream stayed in step");
         Assert.IsTrue(UltraFileTransfer.HasTimestamp("C:\\a,b\\x,12/31/2023 23:59"u8.ToArray()));
         Assert.IsFalse(UltraFileTransfer.HasTimestamp("C:\\missing,file"u8.ToArray()));
@@ -598,7 +598,7 @@ public sealed class VncFileTransferTests
     public void FindDataRecordsAndDriveListsParse()
     {
         Assert.IsNull(UltraFileTransfer.ParseEntry(new byte[44], unicode: false), "too short for a name");
-        VncRemoteEntry? latin = UltraFileTransfer.ParseEntry([.. FindData("x", false, 1, 0)[..44], .. "caf"u8.ToArray(), (byte)0xE9], unicode: false);
+        VncRemoteEntry? latin = UltraFileTransfer.ParseEntry([.. FindData("x", false, 1, 0)[..44], .. "caf"u8.ToArray(), 0xE9], unicode: false);
         Assert.AreEqual("café", latin?.Name, "a name that is not UTF-8 is read as Latin-1, without a terminator at the end of the record");
         _ = Assert.ThrowsExactly<VncProtocolException>(() => UltraFileTransfer.ParseDrives("C-l\0"u8.ToArray()));
         Assert.HasCount(2, UltraFileTransfer.ParseDrives("C:l\0D:c\0"u8.ToArray()));

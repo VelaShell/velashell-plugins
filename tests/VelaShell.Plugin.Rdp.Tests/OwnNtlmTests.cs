@@ -38,7 +38,7 @@ public sealed class OwnNtlmTests
         // MS-NLMP 4.2.4: ClientChallenge aa…, Time 0, RandomSessionKey 55…, AV pairs NbDomainName "Domain",
         // NbComputerName "Server".
         byte[] ntowf = NtlmV2Client.NtowfV2("Password", "User", "Domain");
-        byte[] clientChallenge = Enumerable.Repeat((byte)0xAA, 8).ToArray();
+        byte[] clientChallenge = [.. Enumerable.Repeat((byte)0xAA, 8)];
         byte[] avPairs = [.. AvPair(2, Encoding.Unicode.GetBytes("Domain")), .. AvPair(1, Encoding.Unicode.GetBytes("Server")), 0, 0, 0, 0];
         (byte[] proof, byte[] response) = NtlmV2Client.NtResponse(ntowf, ServerChallenge, clientChallenge, 0, avPairs);
         Assert.AreEqual("68CD0AB851E51C96AABC927BEBEF6A1C", Convert.ToHexString(proof));
@@ -48,7 +48,7 @@ public sealed class OwnNtlmTests
 
         byte[] sessionBaseKey = HMACMD5.HashData(ntowf, proof);
         Assert.AreEqual("8DE40CCADBC14A82F15CB0AD0DE95CA3", Convert.ToHexString(sessionBaseKey));
-        byte[] randomSessionKey = Enumerable.Repeat((byte)0x55, 16).ToArray();
+        byte[] randomSessionKey = [.. Enumerable.Repeat((byte)0x55, 16)];
         Assert.AreEqual("C5DAD2544FC9799094CE1CE90BC9D03E", Convert.ToHexString(Rc4.Apply(sessionBaseKey, randomSessionKey)));
 
         // 4.2.4.4: GSS_WrapEx of "Plaintext" (UTF-16) on the client-to-server keys, sequence 0.
@@ -76,7 +76,7 @@ public sealed class OwnNtlmTests
             TargetName = "",
             RequiredProtectionLevel = ProtectionLevel.EncryptAndSign
         });
-        byte[] negotiate = sspi.GetOutgoingBlob(ReadOnlySpan<byte>.Empty, out NegotiateAuthenticationStatusCode status)!;
+        byte[] negotiate = sspi.GetOutgoingBlob([], out NegotiateAuthenticationStatusCode status)!;
         Assert.AreEqual(NegotiateAuthenticationStatusCode.ContinueNeeded, status);
         byte[] challenge = BuildChallenge(withTimestamp: true);
         byte[] authenticate = sspi.GetOutgoingBlob(challenge, out status)!;
@@ -110,7 +110,7 @@ public sealed class OwnNtlmTests
     [DataRow(false)]
     public void TheClientProducesAVerifiableAuthenticateMessageAndSealsInOrder(bool withTimestamp)
     {
-        byte[] exported = Enumerable.Repeat((byte)0x42, 16).ToArray();
+        byte[] exported = [.. Enumerable.Repeat((byte)0x42, 16)];
         using var client = new NtlmV2Client("Domain", "User", "password", "", Fixed(exported));
         byte[] negotiate = client.Step([]);
         Assert.HasCount(40, negotiate);
@@ -182,7 +182,7 @@ public sealed class OwnNtlmTests
     [TestMethod]
     public void ATamperedServerMessageIsRejected()
     {
-        byte[] exported = Enumerable.Repeat((byte)0x42, 16).ToArray();
+        byte[] exported = [.. Enumerable.Repeat((byte)0x42, 16)];
         using var client = new NtlmV2Client("Domain", "User", "password", "", Fixed(exported));
         _ = client.Step([]);
         _ = client.Step(BuildChallenge(withTimestamp: true));
@@ -197,7 +197,7 @@ public sealed class OwnNtlmTests
     [TestMethod]
     public void SpnegoSendsTheMechListMicAndSealsPubKeyAuthWithThePreMicRc4State()
     {
-        byte[] exported = Enumerable.Repeat((byte)0x42, 16).ToArray();
+        byte[] exported = [.. Enumerable.Repeat((byte)0x42, 16)];
         using var spnego = new SpnegoNtlmContext(new NtlmV2Client("Domain", "User", "password", "", Fixed(exported)));
         byte[] init = spnego.Step([]);
         Assert.AreEqual((byte)0x60, init[0]);
@@ -236,7 +236,7 @@ public sealed class OwnNtlmTests
     [TestMethod]
     public void SpnegoRefusesABadServerMicAnotherMechanismAndRejection()
     {
-        byte[] exported = Enumerable.Repeat((byte)0x42, 16).ToArray();
+        byte[] exported = [.. Enumerable.Repeat((byte)0x42, 16)];
         using (var spnego = new SpnegoNtlmContext(new NtlmV2Client("Domain", "User", "password", "", Fixed(exported))))
         {
             _ = spnego.Step([]);
@@ -263,8 +263,8 @@ public sealed class OwnNtlmTests
     [DataRow(true)]
     public async Task CredSspCompletesAgainstAServerFollowingMsNlmpAndMsSpng(bool spnego)
     {
-        const string Domain = "Domain", User = "User", Password = "password";
-        var ntlm = new NtlmV2Client(Domain, User, Password);
+        const string domain = "Domain", user = "User", password = "password";
+        var ntlm = new NtlmV2Client(domain, user, password);
         using INlaSecurityContext client = spnego ? new SpnegoNtlmContext(ntlm) : ntlm;
         bool credentialsChecked = false;
         await CredSspNegotiationTests.RunAsync(async tls =>
@@ -279,7 +279,7 @@ public sealed class OwnNtlmTests
 
             Dictionary<int, byte[]> second = ReadRequest(await FakeRdpConnection.ReadDerAsync(tls));
             (byte[]? authenticate, byte[]? clientMic) = spnego ? ReadNegTokenResp(second[1]) : (second[1], null);
-            byte[] exported = RecoverExportedSessionKey(authenticate!, Password, User, Domain);
+            byte[] exported = RecoverExportedSessionKey(authenticate!, password, user, domain);
             Assert.AreSequenceEqual(ExpectedMic(exported, negotiate, challenge, authenticate!), authenticate![72..88]);
             using var fromClient = new NtlmSealing(NtlmV2Client.SignKey(exported, true), NtlmV2Client.SealKey(exported, true));
             using var toClient = new NtlmSealing(NtlmV2Client.SignKey(exported, false), NtlmV2Client.SealKey(exported, false));
@@ -296,9 +296,9 @@ public sealed class OwnNtlmTests
 
             Dictionary<int, byte[]> last = ReadRequest(await FakeRdpConnection.ReadDerAsync(tls));
             byte[] credentials = fromClient.Unseal(last[2]);
-            Assert.AreSequenceEqual(CredSsp.BuildCredentialsForTest(Domain, User, Password), credentials);
+            Assert.AreSequenceEqual(CredSsp.BuildCredentialsForTest(domain, user, password), credentials);
             credentialsChecked = true;
-        }, client, Domain, User, Password);
+        }, client, domain, user, password);
         Assert.IsTrue(credentialsChecked);
     }
 
@@ -339,7 +339,7 @@ public sealed class OwnNtlmTests
     private const long Timestamp = 0x01DA_0000_0000_0000;
 
     private static Func<int, byte[]> Fixed(byte[] exportedSessionKey) =>
-        length => length == 16 ? (byte[])exportedSessionKey.Clone() : Enumerable.Repeat((byte)0xAA, length).ToArray();
+        length => length == 16 ? (byte[])exportedSessionKey.Clone() : [.. Enumerable.Repeat((byte)0xAA, length)];
 
     private static byte[] BuildChallenge(bool withTimestamp, bool withComputer = true, bool terminate = true)
     {

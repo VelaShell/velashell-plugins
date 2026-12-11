@@ -1288,7 +1288,7 @@ internal sealed class ExportWizardViewModel : XferWizardViewModel
         CancellationToken token = _run.Token;
         try
         {
-            ExportResult result = await Task.Run(() => ExportRunner.RunAsync(Workspace.Connection, job, progress, token), token).ConfigureAwait(true);
+            ExportResult result = await MongoTransfer.ExportAsync(Workspace.Workers, Workspace.Log, Loc, Workspace.Connection, job, progress, token).ConfigureAwait(true);
             _resultFiles = result.Files;
             foreach (string file in result.Files)
             {

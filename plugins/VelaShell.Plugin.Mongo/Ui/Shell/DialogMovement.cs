@@ -13,7 +13,7 @@ internal sealed class DialogMovement
     private readonly Border _frame;
     private readonly Control _grip;
     // 二级确认框有自己的位置;返回被遮住的向导时恢复它原来的位置。
-    private readonly ConditionalWeakTable<DialogViewModel, TranslateTransform> _positions = new();
+    private readonly ConditionalWeakTable<DialogViewModel, TranslateTransform> _positions = [];
     private IPointer? _pointer;
     private Point _last;
     private Rect _startBounds;

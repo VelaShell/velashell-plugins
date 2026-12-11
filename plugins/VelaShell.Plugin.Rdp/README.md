@@ -4,10 +4,50 @@
 RDP client** — no native RDP library or bundled native binaries. Windows virtual-file clipboard uses OS OLE interop; explicitly selected COM/LPT ports use overlapped Windows I/O (MS-RDPESP). In the Drive mapping page, enter `COM3;LPT1` in COM / LPT ports; empty shares none. Port names are validated, transfers are capped at 256 KiB and controls are allowlisted. Reads, writes and `WAIT_ON_MASK` wait as on a local port (bounded by the remote application's own COMMTIMEOUTS) until they complete or a purge, close or disconnect cancels them; other controls get a 30-second deadline. Faulty drivers may delay native completion. Fake-backend tests do not access port hardware; real-server/hardware interoperability remains unverified. The protocol stack is the
 standalone [`VelaShell.Rdp`](../../src/VelaShell.Rdp) library (MIT), which implements the subset of
 MS-RDPBCGR / MS-RDPELE / MS-RDPECLIP / MS-RDPEDISP / MS-RDPEFS / MS-RDPEA this plugin needs. The plugin
-references that library and owns only the Avalonia view and input/clipboard integration; no
-external RDP window is launched.
+references that library, keeps the Avalonia view and input/clipboard integration in the main process,
+and runs protocol engines in a bounded headless worker pool when supported; no external RDP window is launched.
 
 Full design and use: [中文](https://github.com/VelaShell/velashell-docs/blob/main/zh/host/RDP远程桌面插件设计与使用.md) · [English](https://github.com/VelaShell/velashell-docs/blob/main/en/host/rdp-plugin-design-and-use.md).
+
+## Headless worker pool
+
+With SDK 3.1.0 / API level 3 and a worker-capable host, `RdpWorkerPool` starts up to four
+`RdpWorker` processes and then shares them by session-lease count. A fifth connection does not
+require a fifth process. The manifest remains `inProcess`: workspace controls, rendering, input
+hooks, clipboard/OLE and certificate approval stay in the main process. Protocol handling,
+TLS/NLA, graphics decode, audio and selected device redirection move to workers. Contexts with
+`UnsupportedPluginWorkers` retain the in-process implementation; startup failures on a capable
+host do not silently fall back.
+
+Each session has authenticated current-user control and binary-frame pipes. SDK worker invocation
+only bootstraps the session, avoiding its process-wide cancellation semantics and 30-second limit
+for long RDP/RemoteApp connects. Closing/cancelling one session does not kill its neighbours.
+The last lease stops an idle worker. A process crash disconnects its group; existing document
+reconnect policy rebuilds sessions, without replaying input or remote operations.
+
+Dirty BGRA rectangles use a versioned binary header and reusable buffers, not JSON/base64,
+shared memory or temporary files. One pending frame signal coalesces updates under backpressure.
+Clipboard/control events retain bounded JSON transport (64 messages / 64 MiB queued, 32 MiB per
+event); overflow disconnects the session instead of dropping clipboard messages. The main RDP TCP
+stream is bridged through the main process's network capability, retaining proxy/SSH routing and
+the flag that disables UDP through a proxy. RD Gateway retains its existing transport.
+Credentials and reconnect cookies cross authenticated pipes in memory only. Worker isolation is
+not a sandbox; filesystem/device permissions still belong to the current user.
+
+Run the ordinary suite with:
+
+```powershell
+dotnet test tests/VelaShell.Plugin.Rdp.Tests/VelaShell.Plugin.Rdp.Tests.csproj -c Debug
+```
+
+The suite builds a separate console worker fixture for real-child-process frame/input,
+crash/recreation and cancellation tests. It is not shipped in the plugin. Set
+`VELASHELL_RDP_PLUGIN_HOST` to a built `VelaShell.PluginHost.dll` for real host activation and
+engine/network negotiation tests, and `VELASHELL_RDP_VPX` to a built RDP package for payload
+inspection; these opt-in tests explicitly skip when their variables are absent. Windows tests
+have run locally. The worker path still needs macOS/Linux execution, real Windows desktop,
+Gateway/RemoteApp/device validation and 4K/video performance acceptance. For VS debugging,
+keep the workspace UI in the host debugger and attach to the relevant PluginHost PID for engines.
 
 ## Managed GFX and H.264
 

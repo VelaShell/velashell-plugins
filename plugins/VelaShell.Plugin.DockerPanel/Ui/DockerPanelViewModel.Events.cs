@@ -20,11 +20,12 @@ public sealed partial class DockerPanelViewModel
     /// 系统页刷新时借容器跑一次 <c>df</c> → <c>exec_*</c> 事件 → 再刷新 → 再跑 <c>df</c>……
     /// </para>
     /// </summary>
-    private static readonly HashSet<string> IgnoredContainerActions = new(StringComparer.Ordinal)
-    {
+    private static readonly HashSet<string> IgnoredContainerActions =
+    [
+        with(StringComparer.Ordinal),
         "exec_create", "exec_start", "exec_die", "exec_detach",
         "top", "attach", "detach", "resize", "archive-path", "extract-to-dir", "export"
-    };
+    ];
 
     private CancellationTokenSource? _eventCts;
     private Task? _eventTask;

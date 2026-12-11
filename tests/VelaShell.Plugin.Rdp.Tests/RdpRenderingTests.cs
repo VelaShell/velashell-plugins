@@ -90,7 +90,7 @@ public sealed class RdpRenderingTests
         window.Show();
         window.UpdateLayout();
         await Settle();
-        Assert.IsEmpty(session.DisplayUpdates, "shown from the start: nothing to say");
+        Assert.IsEmpty(session._displayUpdates, "shown from the start: nothing to say");
 
         window.Content = null;          // the host detaches an inactive tab's view
         await Settle();
@@ -101,7 +101,7 @@ public sealed class RdpRenderingTests
         window.Content = view;          // back to this tab
         window.UpdateLayout();
         await Settle();
-        Assert.AreSequenceEqual([false, true], [.. session.DisplayUpdates]);
+        Assert.AreSequenceEqual([false, true], [.. session._displayUpdates]);
         Assert.AreEqual(2, view.Desktop.DesktopWidth, "the change made while hidden is presented on return");
         window.Close();
     });
@@ -116,9 +116,9 @@ public sealed class RdpRenderingTests
         var window = new Window { Width = 1000, Height = 700, Content = view };
         window.Show();
         window.UpdateLayout();
-        for (int i = 0; i < 60 && session.ResizeScales.Count == 0; i++) { Dispatcher.UIThread.RunJobs(); await Task.Delay(20); }
-        Assert.IsNotEmpty(session.ResizeScales, "the debounced resize was not sent");
-        Assert.AreEqual(100, session.ResizeScales[^1]);   // the headless window renders at 1.0
+        for (int i = 0; i < 60 && session._resizeScales.Count == 0; i++) { Dispatcher.UIThread.RunJobs(); await Task.Delay(20); }
+        Assert.IsNotEmpty(session._resizeScales, "the debounced resize was not sent");
+        Assert.AreEqual(100, session._resizeScales[^1]);   // the headless window renders at 1.0
         Assert.AreEqual((1000, 676, 100), RdpViewMetrics.Last);
         window.Close();
         RdpViewMetrics.ResetForTest();

@@ -89,11 +89,11 @@ public sealed class RdpBackgroundSessionTests
         await document.AutoReconnectTask!.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.HasCount(2, sessions);
-        Assert.AreEqual(1, sessions[0].DisposeCount);
+        Assert.AreEqual(1, sessions[0]._disposeCount);
         Assert.AreEqual(ProtocolSessionState.Connected, document.Status.State);
         Assert.Contains(static e => e.Message.Contains("reconnected automatically (attempt 1)"), context.CollectingLog.Entries);
         await document.DisposeAsync();
-        Assert.AreEqual(1, sessions[1].DisposeCount);
+        Assert.AreEqual(1, sessions[1]._disposeCount);
     }
 
     [TestMethod]
@@ -140,7 +140,7 @@ public sealed class RdpBackgroundSessionTests
         // A language change re-words the specific reason instead of replacing it with a generic "disconnected".
         document.SetLocale(new("zh-Hans"));
         Assert.AreEqual(new Loc("zh-Hans")["AutoReconnectFailed"], document.Status.Message);
-        Assert.AreEqual(0, first.DisposeCount, "the lost session stays until a reconnect succeeds or the tab closes");
+        Assert.AreEqual(0, first._disposeCount, "the lost session stays until a reconnect succeeds or the tab closes");
         await document.ReconnectAsync().ContinueWith(_ => { });   // the manual button still works (and fails here)
         Assert.AreEqual(5, calls);
     }
@@ -232,12 +232,12 @@ public sealed class RdpBackgroundSessionTests
         await document.AutoReconnectTask!.WaitAsync(TimeSpan.FromSeconds(10));
         await Settle();
         Assert.HasCount(2, sessions);
-        Assert.AreSequenceEqual([false], [.. sessions[1].DisplayUpdates], "nobody sees it yet: paused");
+        Assert.AreSequenceEqual([false], [.. sessions[1]._displayUpdates], "nobody sees it yet: paused");
 
         window.Content = root;   // back to the tab
         window.UpdateLayout();
         await Settle();
-        Assert.AreSequenceEqual([false, true], [.. sessions[1].DisplayUpdates]);
+        Assert.AreSequenceEqual([false, true], [.. sessions[1]._displayUpdates]);
         Assert.IsTrue(((RdpWorkspaceView)root.Content!).Desktop.IsPresenting);
         await document.DisposeAsync();
         window.Close();

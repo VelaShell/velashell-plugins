@@ -51,15 +51,15 @@ public sealed class VncHeadlessTests
         session.Emit(2, 1, [0, 0, 255, 255, 255, 255, 255, 255]);
         Dispatcher.UIThread.RunJobs();
         Assert.AreEqual(2, view.Desktop.DesktopWidth);
-        StringAssert.Contains(view.StatusText, "2 × 1");
-        StringAssert.Contains(view.StatusText, "lab");
-        StringAssert.Contains(view.StatusText, "VeNCrypt (VNC) · TLS");
-        StringAssert.Contains(view.StatusText, "Tight");
+        Assert.Contains("2 × 1", view.StatusText);
+        Assert.Contains("lab", view.StatusText);
+        Assert.Contains("VeNCrypt (VNC) · TLS", view.StatusText);
+        Assert.Contains("Tight", view.StatusText);
         Button ball = Find<Button>(view, "VncQuickBall");
         Assert.AreEqual("Remote keys", Avalonia.Automation.AutomationProperties.GetName(ball));
         view.ApplyLocale(new("ko"));
         Assert.AreEqual("원격 키", Avalonia.Automation.AutomationProperties.GetName(ball));
-        StringAssert.Contains(view.StatusText, "연결됨");
+        Assert.Contains("연결됨", view.StatusText);
         window.Close();
     });
 
@@ -70,7 +70,7 @@ public sealed class VncHeadlessTests
         var source = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(16, 8), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
         using (Avalonia.Platform.ILockedFramebuffer buffer = source.Lock())
         {
-            byte[] row = [.. Enumerable.Range(0, 16).SelectMany(static x => x < 8 ? new byte[] { 0, 0, 255, 255 } : new byte[] { 255, 0, 0, 255 })];
+            byte[] row = [.. Enumerable.Range(0, 16).SelectMany(static x => x < 8 ? new byte[] { 0, 0, 255, 255 } : [255, 0, 0, 255])];
             for (int y = 0; y < 8; y++) { System.Runtime.InteropServices.Marshal.Copy(row, 0, buffer.Address + y * buffer.RowBytes, row.Length); }
         }
         var jpeg = new MemoryStream();
@@ -139,7 +139,7 @@ public sealed class VncHeadlessTests
         await Task.Delay(50);
         Assert.IsEmpty(session.Keys);
         Assert.IsEmpty(session.Pointer);
-        StringAssert.Contains(view.StatusText, "View only");
+        Assert.Contains("View only", view.StatusText);
         window.Close();
     });
 
@@ -160,9 +160,9 @@ public sealed class VncHeadlessTests
         lock (session)
         {
             Assert.AreSequenceEqual(
-                new[] { (VncInput.ControlL, 0x1du, true), (VncInput.AltL, 0x38u, true), (VncInput.Delete, 0x153u, true),
-                        (VncInput.Delete, 0x153u, false), (VncInput.AltL, 0x38u, false), (VncInput.ControlL, 0x1du, false) },
-                session.Keys.ToArray());
+                [ (VncInput.ControlL, 0x1du, true), (VncInput.AltL, 0x38u, true), (VncInput.Delete, 0x153u, true),
+                        (VncInput.Delete, 0x153u, false), (VncInput.AltL, 0x38u, false), (VncInput.ControlL, 0x1du, false) ],
+                [.. session.Keys]);
         }
         window.Close();
     });
@@ -246,7 +246,7 @@ public sealed class VncHeadlessTests
         Dispatcher.UIThread.RunJobs();
         var view = (VncWorkspaceView)root.Content!;
         Assert.IsTrue(view.OverlayVisible);
-        StringAssert.Contains(Find<SelectableTextBlock>(view, "VncOverlayDetail").Text!, "bad rectangle");
+        Assert.Contains("bad rectangle", Find<SelectableTextBlock>(view, "VncOverlayDetail").Text!);
         Find<Button>(view, "VncReconnect").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         for (int i = 0; i < 40 && root.Content == view; i++) { await Task.Delay(25); Dispatcher.UIThread.RunJobs(); }
         Assert.AreNotSame(view, root.Content);

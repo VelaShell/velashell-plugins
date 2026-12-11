@@ -232,8 +232,8 @@ public sealed class RdpHeadlessTests
         Assert.AreSame(root, document.CreateView());
         await document.DisposeAsync();
         Assert.IsNull(root.Content);
-        Assert.AreEqual(1, sessions[0].DisposeCount);
-        Assert.AreEqual(1, sessions[1].DisposeCount);
+        Assert.AreEqual(1, sessions[0]._disposeCount);
+        Assert.AreEqual(1, sessions[1]._disposeCount);
         window.Close();
     });
 
@@ -266,7 +266,7 @@ public sealed class RdpHeadlessTests
             desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.Enter, PhysicalKey = PhysicalKey.Enter });
         }
         await desktop.DisposeAsync();
-        Assert.AreSequenceEqual(["'测试'", "'输入'"], session.Input);
+        Assert.AreSequenceEqual(["'测试'", "'输入'"], session._input);
     });
 
     [TestMethod]
@@ -280,7 +280,7 @@ public sealed class RdpHeadlessTests
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, PhysicalKey = physicalKey, KeyModifiers = modifiers });
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = key, PhysicalKey = physicalKey, KeyModifiers = modifiers });
         await desktop.DisposeAsync();
-        Assert.IsEmpty(session.Input);
+        Assert.IsEmpty(session._input);
     });
 
     [TestMethod]
@@ -298,7 +298,7 @@ public sealed class RdpHeadlessTests
         desktop.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = text });
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = key, PhysicalKey = physicalKey, KeyModifiers = modifiers });
         await desktop.DisposeAsync();
-        Assert.AreSequenceEqual([$"'{text}'"], session.Input);
+        Assert.AreSequenceEqual([$"'{text}'"], session._input);
     });
 
     [TestMethod]
@@ -315,7 +315,7 @@ public sealed class RdpHeadlessTests
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, PhysicalKey = physicalKey, KeyModifiers = modifiers, KeySymbol = symbol });
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = key, PhysicalKey = physicalKey, KeyModifiers = modifiers, KeySymbol = symbol });
         await desktop.DisposeAsync();
-        Assert.AreSequenceEqual([((uint)code, true), ((uint)code, false)], session.Keys);
+        Assert.AreSequenceEqual([((uint)code, true), ((uint)code, false)], session._keys);
     });
 
     [TestMethod]
@@ -335,12 +335,12 @@ public sealed class RdpHeadlessTests
         if (OperatingSystem.IsWindows())
         {
             Assert.IsFalse(down.Handled);
-            Assert.IsEmpty(session.Keys);
+            Assert.IsEmpty(session._keys);
         }
         else
         {
             uint code = RdpInput.ScanCode(physicalKey);
-            Assert.AreSequenceEqual([(code, true), (code, false)], session.Keys);
+            Assert.AreSequenceEqual([(code, true), (code, false)], session._keys);
         }
     });
 
@@ -376,7 +376,7 @@ public sealed class RdpHeadlessTests
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = key, PhysicalKey = physicalKey, KeyModifiers = KeyModifiers.Alt, KeySymbol = text });
         await desktop.DisposeAsync();
         string[] expected = localText ? [$"'{text}'"] : [$"{code:x}+", $"{code:x}-"];
-        Assert.AreSequenceEqual(expected, session.Input);
+        Assert.AreSequenceEqual(expected, session._input);
     });
 
     [TestMethod]
@@ -388,16 +388,16 @@ public sealed class RdpHeadlessTests
         desktop.PublishClipboard = () => publish.Task;
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.V, PhysicalKey = PhysicalKey.V, KeyModifiers = KeyModifiers.Control });
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.V, PhysicalKey = PhysicalKey.V, KeyModifiers = KeyModifiers.Control });
-        Assert.IsEmpty(session.Keys);
+        Assert.IsEmpty(session._keys);
         publish.SetResult();
         var drained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         desktop.Queue(() => { drained.SetResult(); return Task.CompletedTask; });
         await drained.Task;
-        Assert.AreSequenceEqual(new (uint, bool)[] { (0x2f, true), (0x2f, false) }, session.Keys);
+        Assert.AreSequenceEqual(new (uint, bool)[] { (0x2f, true), (0x2f, false) }, session._keys);
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.LeftCtrl, PhysicalKey = PhysicalKey.ControlLeft });
         desktop.ReleaseInput();
         await desktop.DisposeAsync();
-        Assert.AreEqual((0x1du, false), session.Keys[^1]);
+        Assert.AreEqual((0x1du, false), session._keys[^1]);
     });
     [TestMethod]
     public void ControlVWaitsForCliprdrServerAcknowledgement() => Run(async () =>
@@ -410,12 +410,12 @@ public sealed class RdpHeadlessTests
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.V, PhysicalKey = PhysicalKey.V, KeyModifiers = KeyModifiers.Control });
         desktop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.V, PhysicalKey = PhysicalKey.V, KeyModifiers = KeyModifiers.Control });
         await offered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        Assert.IsEmpty(session.Keys);
+        Assert.IsEmpty(session._keys);
         await channel.ProcessAsync([3, 0, 1, 0, 0, 0, 0, 0]);
         var drained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         desktop.Queue(() => { drained.SetResult(); return Task.CompletedTask; });
         await drained.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        Assert.AreSequenceEqual(new (uint, bool)[] { (0x2f, true), (0x2f, false) }, session.Keys);
+        Assert.AreSequenceEqual(new (uint, bool)[] { (0x2f, true), (0x2f, false) }, session._keys);
     });
 
     [TestMethod]
@@ -438,12 +438,12 @@ public sealed class RdpHeadlessTests
         var drained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         desktop.Queue(() => { drained.SetResult(); return Task.CompletedTask; });
         await drained.Task;
-        int down = session.Mouse.FindIndex(mouse => mouse.Flags == 0x9000);
-        int up = session.Mouse.FindIndex(mouse => mouse.Flags == 0x1000);
+        int down = session._mouse.FindIndex(mouse => mouse.Flags == 0x9000);
+        int up = session._mouse.FindIndex(mouse => mouse.Flags == 0x1000);
         Assert.IsGreaterThanOrEqualTo(0, down);
         Assert.IsGreaterThan(down, up);
-        Assert.AreEqual((0x9000u, 20u, 20u), session.Mouse[down]);
-        Assert.Contains(mouse => mouse == (0x0800u, 30u, 30u), session.Mouse.Skip(down + 1).Take(up - down - 1));
+        Assert.AreEqual((0x9000u, 20u, 20u), session._mouse[down]);
+        Assert.Contains(mouse => mouse == (0x0800u, 30u, 30u), session._mouse.Skip(down + 1).Take(up - down - 1));
         window.Close();
     });
 

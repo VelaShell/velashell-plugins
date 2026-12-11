@@ -128,8 +128,8 @@ public sealed partial class RdpWindowsKeysTests
         ProtocolSettingField field = RdpSettings.Declare(loc, [], windowsDevices: true).Single(static f => f.Key == "windowsKeys");
         Assert.AreEqual("remote", field.DefaultValue);
         Assert.AreEqual(RdpSettings.ExperiencePage, field.Page);
-        Assert.AreSequenceEqual(["remote", "fullscreen", "local"], field.Choices!.Select(static c => c.Value).ToArray());
-        Assert.IsFalse(RdpSettings.Declare(loc, [], windowsDevices: false).Any(static f => f.Key == "windowsKeys"));
+        Assert.AreSequenceEqual(["remote", "fullscreen", "local"], [.. field.Choices!.Select(static c => c.Value)]);
+        Assert.DoesNotContain(static f => f.Key == "windowsKeys", RdpSettings.Declare(loc, [], windowsDevices: false));
     }
 
     /// <summary>

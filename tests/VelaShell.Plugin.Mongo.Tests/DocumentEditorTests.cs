@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -21,9 +22,15 @@ namespace VelaShell.Plugin.Mongo.Tests;
 /// 以及打真实 MongoDB 的保存路径(只提交变更字段、乐观并发冲突、另存为新文档、只读拦截、写前确认)。
 /// </summary>
 [TestClass]
-public sealed class DocumentEditorTests
+public sealed partial class DocumentEditorTests
 {
     private static readonly Loc Zh = new("zh-CN");
+
+    [GeneratedRegex(@"^UTC[+-]\d\d:\d\d$")]
+    private static partial Regex TimeZonePattern();
+
+    [GeneratedRegex("\\(\"((?:Doc|Schema)_[A-Za-z]+)\"")]
+    private static partial Regex EditorTextKeyPattern();
 
     private const string OrderText = """
         { _id: ObjectId("66f5c2a1d38b5e1a0c7fe3b7"), orderNo: "SO2609-10403",
@@ -159,7 +166,7 @@ public sealed class DocumentEditorTests
         Assert.IsTrue(status.ShowRevert);
         Assert.AreEqual(DocumentEditorRowState.Added, shipped.State);
         Assert.IsTrue(shipped.ShowDateExtras);
-        StringAssert.Matches(shipped.TimeZoneText, new System.Text.RegularExpressions.Regex(@"^UTC[+-]\d\d:\d\d$"));
+        Assert.MatchesRegex(TimeZonePattern(), shipped.TimeZoneText);
         Assert.Contains("02:30Z", shipped.IsoEcho);
         Assert.AreEqual(DocumentEditorRowState.Modified, Row(vm, "customer.level").State);
         Assert.AreEqual(DocumentEditorRowState.None, Row(vm, "customer").State, "an expanded parent leaves the change to its child");
@@ -653,7 +660,7 @@ public sealed class DocumentEditorTests
     [TestMethod]
     public void Date_and_time_picker_applies_local_time_to_the_document_only_on_confirmation() => Screens.OnUi(static async () =>
     {
-        var vm = Open(new DocEditorWorkspace(), document: Order());
+        DocumentEditorDialogViewModel vm = Open(new DocEditorWorkspace(), document: Order());
         DocumentEditorRow row = Row(vm, "createdAt");
         var anchor = new Button();
         var window = new Window { Width = 700, Height = 600, Content = anchor };
@@ -672,10 +679,10 @@ public sealed class DocumentEditorTests
                 await Screens.PumpAsync(3);
                 TextBox clock = panel.GetVisualDescendants().OfType<TextBox>().Single();
                 Button apply = panel.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, Zh["Common_Apply"]));
-                Assert.IsTrue(calendar.Bounds.Width > 0);
+                Assert.IsGreaterThan(0, calendar.Bounds.Width);
                 Assert.AreEqual(calendar.Bounds.Width, panel.Bounds.Width, "the footer must not widen the calendar");
-                Assert.IsTrue(clock.TranslatePoint(new Point(0, clock.Bounds.Height), panel)!.Value.Y <= apply.TranslatePoint(default, panel)!.Value.Y);
-                Assert.IsTrue(clock.Bounds.Width > 140, "milliseconds fit without horizontal scrolling");
+                Assert.IsLessThanOrEqualTo(apply.TranslatePoint(default, panel)!.Value.Y, clock.TranslatePoint(new Point(0, clock.Bounds.Height), panel)!.Value.Y);
+                Assert.IsGreaterThan(140, clock.Bounds.Width, "milliseconds fit without horizontal scrolling");
                 DateTime day = calendar.SelectedDate!.Value;
                 if (changeDay)
                 {
@@ -718,7 +725,7 @@ public sealed class DocumentEditorTests
         window.Show();
         try
         {
-            var vm = Open(new DocEditorWorkspace(), document: Order());
+            DocumentEditorDialogViewModel vm = Open(new DocEditorWorkspace(), document: Order());
             shell.ShowDialog(vm);
             await Screens.PumpAsync(5);
             Border frame = view.FindControl<Border>("DialogFrame")!;
@@ -955,7 +962,7 @@ public sealed class DocumentEditorTests
     {
         string source = File.ReadAllText(Path.Combine(MongoStylesTests.RepoRoot(), "plugins", "VelaShell.Plugin.Mongo", "Loc.DocumentEditor.cs"));
         var en = new Loc("en");
-        foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(source, "\\(\"((?:Doc|Schema)_[A-Za-z]+)\""))
+        foreach (Match match in EditorTextKeyPattern().Matches(source))
         {
             string key = match.Groups[1].Value;
             Assert.AreNotEqual(key, Zh[key], key);

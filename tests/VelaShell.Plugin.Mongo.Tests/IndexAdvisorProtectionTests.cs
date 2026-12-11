@@ -41,7 +41,7 @@ public sealed class IndexAdvisorProtectionTests
         ];
         Assert.IsNotEmpty(IndexAdvisor.Advise([], indexes, Now), "未分片时照常建议");
         IReadOnlyList<AdvisorSuggestion> sharded = IndexAdvisor.Advise([], indexes, Now, BsonDocument.Parse("{ tenant: 1 }"));
-        Assert.IsFalse(sharded.Any(static a => a.Index?.Name == "tenant_1"), "分片键的支撑索引不能删");
+        Assert.DoesNotContain(static a => a.Index?.Name == "tenant_1", sharded, "分片键的支撑索引不能删");
     }
 
     [TestMethod]
@@ -53,7 +53,7 @@ public sealed class IndexAdvisorProtectionTests
             Index("name_1", "{ name: 1 }", extra: caseInsensitive),
             Index("name_1_age_1", "{ name: 1, age: 1 }")
         ];
-        Assert.IsFalse(IndexAdvisor.Advise([], indexes, Now).Any(static a => a.Kind == AdvisorKind.RedundantIndex));
+        Assert.DoesNotContain(static a => a.Kind == AdvisorKind.RedundantIndex, IndexAdvisor.Advise([], indexes, Now));
 
         AdvisorIndex[] same =
         [

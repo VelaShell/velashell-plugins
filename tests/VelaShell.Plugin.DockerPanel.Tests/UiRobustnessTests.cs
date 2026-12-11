@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Reflection;
 using System.Text;
 using Avalonia.Headless;
@@ -55,7 +54,7 @@ public class UiRobustnessTests
         collection.Merge([new("c", 30), new("d", 4), new("a", 10)], static (current, incoming) => current.Value = incoming.Value);
 
         string[] keys = [.. collection.Select(static i => i.Key)];
-        Assert.AreSequenceEqual(new[] { "c", "d", "a" }, keys);
+        Assert.AreSequenceEqual(["c", "d", "a"], keys);
         // 同 key 的项保留原实例 —— 选中态、展开态都挂在实例上。
         Assert.AreSame(c, collection[0]);
         Assert.AreSame(a, collection[2]);
@@ -75,7 +74,7 @@ public class UiRobustnessTests
 
         collection.MergeReplacing([new("db", "running(1)"), new("web", "exited(2)")]);
 
-        Assert.AreEqual(2, collection.Count);
+        Assert.HasCount(2, collection);
         Assert.AreSame(db, collection[0]);
         Assert.AreEqual("exited(2)", collection[1].Status);
     }
@@ -87,7 +86,7 @@ public class UiRobustnessTests
     {
         var aggregator = new PullAggregator();
         using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
-        Task writer = Task.Run(() =>
+        var writer = Task.Run(() =>
         {
             for (int i = 0; !stop.IsCancellationRequested; i++)
             {
@@ -316,7 +315,7 @@ public class UiRobustnessTests
     {
         var shell = new DockerPanelViewModel(new TestPluginContext());
         List<string?> changed = [];
-        ((INotifyPropertyChanged)shell.Containers).PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        shell.Containers.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
         Assert.AreEqual(32, shell.Containers.RowHeight);
 
         shell.Settings.CompactRows = false;

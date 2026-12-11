@@ -225,11 +225,11 @@ public sealed class RemoteAppTests
         window.MouseDown(new Point(150, 110), MouseButton.Left); window.MouseMove(new Point(175, 135)); window.MouseUp(new Point(175, 135), MouseButton.Left);
         await Task.Delay(50);
         Dispatcher.UIThread.RunJobs();
-        Assert.HasCount(2, session.Mouse.Where(static m => (m.Flags & 0x1000) != 0).ToArray(), "only the application client click reaches RDP input");
-        Assert.Contains("activate:42:True", session.RemoteCommands);
-        Assert.Contains("close:42", session.RemoteCommands);
-        Assert.Contains("move:42:125:125:400:300", session.RemoteCommands);
-        Assert.IsEmpty(session.Resizes, "RemoteApp keeps its negotiated virtual work area");
+        Assert.HasCount(2, session._mouse.Where(static m => (m.Flags & 0x1000) != 0).ToArray(), "only the application client click reaches RDP input");
+        Assert.Contains("activate:42:True", session._remoteCommands);
+        Assert.Contains("close:42", session._remoteCommands);
+        Assert.Contains("move:42:125:125:400:300", session._remoteCommands);
+        Assert.IsEmpty(session._resizes, "RemoteApp keeps its negotiated virtual work area");
         session.EmitWindows(); Dispatcher.UIThread.RunJobs();
         Assert.IsNull(desktop.HitRemoteWindow(200, 200));
         window.Close();

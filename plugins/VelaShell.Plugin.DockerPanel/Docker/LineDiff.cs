@@ -93,7 +93,7 @@ public static class LineDiff
         int n = a.Length - prefix - suffix;
         int m = b.Length - prefix - suffix;
 
-        List<DiffLine> result = new(Math.Max(a.Length, b.Length) + 1);
+        List<DiffLine> result = [with(Math.Max(a.Length, b.Length) + 1)];
         for (int k = 0; k < prefix; k++)
         {
             result.Add(new(DiffMarker.None, k + 1, k + 1, a[k]));
@@ -177,7 +177,7 @@ public static class LineDiff
         }
 
         // 倒着回溯,攒好再翻转。
-        List<DiffLine> reversed = new(n + m);
+        List<DiffLine> reversed = [with(n + m)];
         int cx = n;
         int cy = m;
         for (int d = found; d > 0; d--)

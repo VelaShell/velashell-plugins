@@ -371,6 +371,10 @@ internal sealed partial class RdpDesktopControl : Control, IAsyncDisposable
             {
                 managed.AbortConnection("Remote input could not keep up with local input (the network stalled).");
             }
+            else if (_session is RdpWorkerSession worker)
+            {
+                _overflowShutdown ??= worker.AbortAsync("Remote input could not keep up with local input (the network stalled).");
+            }
             else
             {
                 _overflowShutdown ??= _session.DisposeAsync().AsTask();

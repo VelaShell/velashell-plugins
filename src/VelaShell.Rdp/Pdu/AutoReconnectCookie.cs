@@ -24,6 +24,16 @@ internal sealed class AutoReconnectCookie
     internal uint Version { get; }
     internal uint LogonId { get; }
 
+    internal byte[] Export()
+    {
+        var writer = new ByteWriter(PacketLength);
+        writer.U32LE(PacketLength);
+        writer.U32LE(Version);
+        writer.U32LE(LogonId);
+        writer.Bytes(_arcRandomBits);
+        return writer.ToArray();
+    }
+
     internal static AutoReconnectCookie Parse(ref ByteReader r)
     {
         if (r.Remaining < PacketLength)

@@ -87,7 +87,7 @@ public sealed class ToolTabFixesTests
         ProfilerTabViewModel.SyncOps(ops, [Op(3, 12), Op(1, 7), Op(4, 0.5)]);
 
         Assert.AreEqual(0, resets, "no Clear: scroll position and hover survive");
-        Assert.AreSequenceEqual(["3", "1", "4"], ops.Select(static o => o.OpIdText).ToArray());
+        Assert.AreSequenceEqual(["3", "1", "4"], [.. ops.Select(static o => o.OpIdText)]);
         Assert.AreSame(three, ops[0], "a surviving op keeps its row object");
         Assert.AreSame(one, ops[1]);
         Assert.AreEqual(12, three.Seconds);

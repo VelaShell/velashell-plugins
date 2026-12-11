@@ -103,7 +103,7 @@ public sealed class RdpPointerAndInputTests
         var keyed = new TaskCompletionSource();
         desktop.Queue(() =>
         {
-            Assert.AreEqual((0x0800u, 3u, 3u), session.Mouse.Last());
+            Assert.AreEqual((0x0800u, 3u, 3u), session._mouse.Last());
             keyed.SetResult(); return Task.CompletedTask;
         });
         desktop.MovePointer(4, 4);
@@ -111,8 +111,8 @@ public sealed class RdpPointerAndInputTests
         desktop.Queue(() => { done.SetResult(); return Task.CompletedTask; });
         await keyed.Task.WaitAsync(TimeSpan.FromSeconds(2));
         await done.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        Assert.AreEqual((0x0800u, 4u, 4u), session.Mouse.Last());
-        Assert.DoesNotContain(p => p.X == 2, session.Mouse);
+        Assert.AreEqual((0x0800u, 4u, 4u), session._mouse.Last());
+        Assert.DoesNotContain(p => p.X == 2, session._mouse);
     });
 
     [TestMethod]

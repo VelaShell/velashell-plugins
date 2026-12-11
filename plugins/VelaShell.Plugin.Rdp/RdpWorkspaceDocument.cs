@@ -149,9 +149,10 @@ internal sealed class RdpWorkspaceDocument : IWorkspaceDocument
             return;
         }
 
-        if (session is RdpManagedSession managedSession && managedSession.AutoReconnectCookie is { } cookie)
+        RdpWorkerState state = RdpWorkerState.From(session);
+        if (state.Cookie is { } cookie)
         {
-            _settings.AutoReconnectCookie = cookie;
+            _settings.AutoReconnectCookie = RdpWorkerJson.Cookie(cookie);
         }
 
         // Redirections arriving one right after another (a server that only ever redirects) are followed a few times only.
@@ -187,9 +188,8 @@ internal sealed class RdpWorkspaceDocument : IWorkspaceDocument
         {
             // Whether a Windows session actually started before the drop bisects the cause: logon reached =>
             // the server ended an established session (policy); not reached => it never got that far.
-            string logon = session is RdpManagedSession logonSession
-                ? logonSession.ReachedLogon ? $"; a Windows logon was reached (Save Session Info type {logonSession.LogonInfoType})" : "; no Windows logon was reached"
-                : "";
+            string logon = state.ReachedLogon
+                ? $"; a Windows logon was reached (Save Session Info type {state.LogonInfoType})" : "; no Windows logon was reached";
             _context.Log.Warn($"RDP {_request?.Host}:{_request?.Port} disconnected: {failure!.Message}{logon}");
         }
         else if (failure is not null)

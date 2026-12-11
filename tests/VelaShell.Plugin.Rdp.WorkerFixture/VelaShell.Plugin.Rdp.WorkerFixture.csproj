@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="VelaShell.PluginSdk.Testing" />
+    <ProjectReference Include="../../plugins/VelaShell.Plugin.Rdp/VelaShell.Plugin.Rdp.csproj" />
+    <Compile Include="../VelaShell.Plugin.Rdp.Tests/FakeRdpSession.cs" Link="FakeRdpSession.cs" />
+  </ItemGroup>
+</Project>
