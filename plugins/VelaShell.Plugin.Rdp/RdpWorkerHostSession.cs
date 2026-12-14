@@ -84,7 +84,13 @@ internal sealed class RdpWorkerHostSession(RdpWorkerOpen open, RdpConnectOperati
                 _stop.Token.ThrowIfCancellationRequested();
                 session.FrameAvailable += () => _frames.Writer.TryWrite(true);
                 session.Disconnected += failure => Enqueue("disconnected", new RdpWorkerEnd(RdpWorkerState.From(session), RdpWorkerFailure.From(failure)));
-                session.ClipboardEvent += value => Enqueue("clipboard", value);
+                session.ClipboardEvent += value =>
+                {
+                    // Clipboard capabilities arrive after the worker connect reply. Publish the
+                    // refreshed state before the event so the bridge sees lock support in time.
+                    Enqueue("state", RdpWorkerState.From(session));
+                    Enqueue("clipboard", value);
+                };
                 if (session is IRdpPointerSource pointer) { pointer.PointerChanged += value => Enqueue("pointer", new RdpWorkerPointer(value.Kind, value.Width, value.Height, value.HotspotX, value.HotspotY, value.Bgra)); }
                 if (session is IRdpNetworkSource network) { network.NetworkChanged += value => Enqueue("network", value); }
                 if (session is IRdpAudioSource audio) { audio.AudioPlaybackFailed += value => Enqueue("audio", RdpWorkerFailure.From(value)); }

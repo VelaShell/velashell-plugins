@@ -138,6 +138,7 @@ internal sealed class RdpWorkerSession : IRdpSession, IRdpPointerSource, IRdpNet
                 State = end.State;
                 End(end.Failure?.Restore());
                 break;
+            case "state": State = RdpWorkerJson.Decode<RdpWorkerState>(item.Value); break;
             case "log": _context.Log.Info(RdpWorkerJson.Decode<string>(item.Value)); break;
             case "clipboard": ClipboardEvent?.Invoke(RdpWorkerJson.Decode<RdpClipboardEvent>(item.Value)); break;
             case "pointer":
