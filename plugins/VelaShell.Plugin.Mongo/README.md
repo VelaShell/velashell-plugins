@@ -105,7 +105,7 @@ Navicat 式的对象树与大图标工具栏,补齐 Compass 的聚合管道、Sc
   两个 `Run` 必须写在同一行,中间的换行会被画成一个空格。
 - **有未保存修改的标签**:标签上是橙点,鼠标移到标签上换成 ×(`MongoWorkspaceView` 里 `Ellipse.dirty` / `Button.tabclose` 两组样式,
   别再给它们绑 `IsVisible` —— 本地值会压过 `:pointerover` 样式,× 就永远出不来,有修改的标签就关不掉了)。
-  点 × 或 Ctrl+W 都先过 `WorkspaceTab.ConfirmCloseAsync`:「放弃未保存的修改?」,确认才关。
+  点 × 或 Ctrl+W 都先过 `WorkspaceTab.ConfirmCloseAsync`:「放弃未保存的修改?」,确认才关。标签右键菜单还提供关闭左侧、关闭右侧、关闭其他和关闭全部,这些批量操作同样逐个执行未保存修改确认。
 - **代码里建的右键菜单**一律走 `MenuKit.Command`:普通项不设 `Foreground` —— 哪怕设成 `null`,本地值也会压过宿主
   `ContextMenu MenuItem` 样式,文字透明到悬停才露出来。
 - **绑定不穿过可空的中段**:`{Binding Dialog.Title}`、`{Binding Editor.HasError}` 这类路径在中段为 null 时

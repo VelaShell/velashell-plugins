@@ -329,6 +329,32 @@ internal sealed partial class MongoWorkspaceViewModel : ObservableObject, IWorkb
         UpdateCurrentSession();
     }
 
+    /// <summary>关闭目标左侧的标签，逐个执行未保存修改确认。</summary>
+    internal Task CloseTabsToLeftAsync(WorkspaceTab target) =>
+        CloseTabGroupAsync(Tabs.Take(Math.Max(0, Tabs.IndexOf(target))).ToList());
+
+    /// <summary>关闭目标右侧的标签，逐个执行未保存修改确认。</summary>
+    internal Task CloseTabsToRightAsync(WorkspaceTab target)
+    {
+        int index = Tabs.IndexOf(target);
+        return CloseTabGroupAsync(index < 0 ? [] : Tabs.Skip(index + 1).ToList());
+    }
+
+    /// <summary>关闭除目标外的标签，逐个执行未保存修改确认。</summary>
+    internal Task CloseOtherTabsAsync(WorkspaceTab target) =>
+        CloseTabGroupAsync(Tabs.Where(tab => !ReferenceEquals(tab, target)).ToList());
+
+    /// <summary>关闭全部标签，逐个执行未保存修改确认。</summary>
+    internal Task CloseAllTabsAsync() => CloseTabGroupAsync(Tabs.ToList());
+
+    private async Task CloseTabGroupAsync(IReadOnlyList<WorkspaceTab> tabs)
+    {
+        foreach (WorkspaceTab tab in tabs)
+        {
+            await CloseTabAsync(tab).ConfigureAwait(true);
+        }
+    }
+
     /// <summary>不问就关掉一批标签(它们指向的东西已经不在了)。</summary>
     internal void CloseTabsWhere(Func<WorkspaceTab, bool> predicate)
     {

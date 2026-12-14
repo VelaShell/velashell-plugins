@@ -26,6 +26,7 @@ public sealed partial class MongoWorkspaceView : UserControl, IViewServices
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         TreeList.DoubleTapped += OnTreeDoubleTapped;
         TreeList.ContextRequested += OnTreeContextRequested;
+        TabStrip.ContextRequested += OnTabContextRequested;
     }
 
     /// <summary>headless 测试与设计器用的无参构造(不会被宿主走到)。</summary>
@@ -63,6 +64,59 @@ public sealed partial class MongoWorkspaceView : UserControl, IViewServices
         var menu = new ContextMenu { ItemsSource = items };
         menu.Open(e.Source as Control ?? TreeList);
         e.Handled = true;
+    }
+
+    private void OnTabContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if ((e.Source as Control)?.DataContext is not WorkspaceTab tab || !_viewModel.Tabs.Contains(tab))
+        {
+            return;
+        }
+
+        _viewModel.ActiveTab = tab;
+        List<Control> items = TabMenuItems(tab);
+        if (items.Count == 0)
+        {
+            return;
+        }
+        var menu = new ContextMenu { ItemsSource = items };
+        menu.Open(e.Source as Control ?? TabStrip);
+        e.Handled = true;
+    }
+
+    /// <summary>对象标签的右键菜单项(不可用的批量操作不列;测试直接读它)。</summary>
+    internal List<Control> TabMenuItems(WorkspaceTab tab)
+    {
+        Loc loc = _viewModel.Loc;
+        var items = new List<Control>();
+        int index = _viewModel.Tabs.IndexOf(tab);
+
+        if (index < 0)
+        {
+            return items;
+        }
+
+        void Add(string label, string icon, Func<Task> action, bool available = true)
+        {
+            if (available)
+            {
+                items.Add(MenuKit.Command(label, icon, new AsyncCommand(action)));
+            }
+        }
+
+        Add(loc["Tab_Close"], "Mongo.x", () => _viewModel.CloseTabAsync(tab), tab.CanClose);
+        bool hasLeft = index > 0;
+        bool hasRight = index + 1 < _viewModel.Tabs.Count;
+        bool hasOthers = _viewModel.Tabs.Count > 1;
+        if (items.Count > 0 && (hasLeft || hasRight || hasOthers))
+        {
+            MenuKit.Separator(items);
+        }
+        Add(loc["Tab_CloseLeft"], "Mongo.arrow-left", () => _viewModel.CloseTabsToLeftAsync(tab), hasLeft);
+        Add(loc["Tab_CloseRight"], "Mongo.arrow-right", () => _viewModel.CloseTabsToRightAsync(tab), hasRight);
+        Add(loc["Tab_CloseOthers"], "Mongo.layers", () => _viewModel.CloseOtherTabsAsync(tab), hasOthers);
+        Add(loc["Tab_CloseAll"], "Mongo.list-x", _viewModel.CloseAllTabsAsync, hasOthers);
+        return items;
     }
 
     /// <summary>对象树某一行的右键菜单项(不可用的命令不列;测试直接读它)。</summary>
