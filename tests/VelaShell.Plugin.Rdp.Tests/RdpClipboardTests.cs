@@ -512,6 +512,7 @@ public sealed class RdpClipboardTests
         Assert.AreEqual(0L, bridge.UploadProgress!.Bytes);
         await window.Clipboard.SetTextAsync("replacement");
         await bridge.PublishLocalAsync();
+        transport.Emit(11, 42);
         byte[] request = new byte[20];
         BinaryPrimitives.WriteUInt32LittleEndian(request, 2);
         BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(12), 3);
@@ -524,8 +525,43 @@ public sealed class RdpClipboardTests
         transport.Emit(6, 2, 0, request);
         await Until(() => transport.FileResponses.Count == 2);
         Assert.IsFalse(transport.FileResponses[1].Success);
+        Assert.DoesNotContain(e => e.Exception?.Message.Contains("clipboard version lock", StringComparison.OrdinalIgnoreCase) == true,
+            ((CollectingLogger)context.Log).Entries);
         using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
         Assert.IsFalse(Directory.Exists(Path.Combine(context.DataDirectory, "rdp-clipboard")));
+        window.Close();
+    });
+
+    [TestMethod]
+    public void LockReceivedBeforeInitialFilePublicationIsBoundToThatSource() => Run(async () =>
+    {
+        using var context = new TestPluginContext();
+        string file = Path.Combine(context.DataDirectory, "early-lock.bin");
+        await File.WriteAllBytesAsync(file, [8, 9, 10]);
+        var window = new Window { Content = new Border() };
+        window.Show();
+        IStorageFile? item = await window.StorageProvider.TryGetFileFromPathAsync(file);
+        Assert.IsNotNull(item);
+        var transfer = new DataTransfer();
+        transfer.Add(DataTransferItem.CreateFile(item));
+        await window.Clipboard!.SetDataAsync(transfer);
+        var transport = new ClipboardTransport { SupportsClipboardLock = true };
+        await using var bridge = new RdpClipboardBridge(transport, context, (Control)window.Content, true);
+
+        // MS-RDPECLIP permits LOCK_CLIPDATA after initialization, before the local format list is ready.
+        transport.Emit(11, 77);
+        transport.Emit(2);
+        await Until(() => transport.Offers.Count > 0);
+
+        byte[] request = new byte[20];
+        BinaryPrimitives.WriteUInt32LittleEndian(request, 2);
+        BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(12), 3);
+        BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(16), 77);
+        transport.Emit(6, 1, 0, request);
+        await Until(() => transport.FileResponses.Count > 0);
+        Assert.IsTrue(transport.FileResponses[0].Success);
+        Assert.AreSequenceEqual(new byte[] { 8, 9, 10 }, transport.FileResponses[0].Data);
+        Assert.DoesNotContain(e => e.Exception?.Message == "Unknown clipboard version.", ((CollectingLogger)context.Log).Entries);
         window.Close();
     });
 

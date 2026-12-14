@@ -36,6 +36,9 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
     private RdpVirtualFiles? _remoteFiles;
     private readonly ConcurrentDictionary<RdpVirtualFiles, byte> _remoteSources = new();
     private readonly ConcurrentBag<Task> _unlocks = [];
+    private const int MaxLocalVersions = 8;
+    private readonly HashSet<uint> _pendingLocalLocks = [];
+    private bool _preparingLocalFiles;
     private uint _clipDataId;
     internal RdpClipboardProgress? DownloadProgress => _download.Snapshot;
     internal RdpClipboardProgress? UploadProgress => _upload.Snapshot;
@@ -87,6 +90,7 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
         _context = context;
         _owner = owner;
         _enabled = enabled;
+        _preparingLocalFiles = enabled;
         _worker = Task.Run(RunAsync);
         _requestWorker = Task.Run(ServeRequestsAsync);
         _maintenance = Task.Run(MaintainAsync);
@@ -263,6 +267,7 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _stopToken);
         ct = linked.Token;
         await _operations.WaitAsync(ct).ConfigureAwait(false);
+        lock (_requestGate) { _preparingLocalFiles = true; }
         RdpClipboardFiles? files = null;
         CancellationTokenSource? preparing = null;
         try
@@ -361,6 +366,20 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
                 if (files is not null) { _upload.Start(files.Entries.Sum(f => f.Length), "Ready"); }
                 _localFiles = files;
                 _localFilesSequence = files is null ? null : localSequence;
+                lock (_requestGate)
+                {
+                    if (_localFiles is not null && _uploadCancellation is not null)
+                    {
+                        LocalVersion version = new(_localFiles, _uploadCancellation, _localProgress);
+                        foreach (uint id in _pendingLocalLocks)
+                        {
+                            _ = _localVersions.TryAdd(id, version);
+                        }
+                    }
+
+                    _pendingLocalLocks.Clear();
+                    _preparingLocalFiles = false;
+                }
                 files = null;
                 _localData = clipboardData;
                 formats = string.Concat(_localData.Keys.Select(id => $"{id}\t{FormatName(id)}\n"));
@@ -386,7 +405,19 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
             lock (_requestGate) { _uploadCancellation?.Cancel(); }
             throw;
         }
-        finally { preparing?.Dispose(); files?.Dispose(); _ = _operations.Release(); }
+        finally
+        {
+            lock (_requestGate)
+            {
+                if (_preparingLocalFiles)
+                {
+                    _preparingLocalFiles = false;
+                    _pendingLocalLocks.Clear();
+                }
+            }
+
+            preparing?.Dispose(); files?.Dispose(); _ = _operations.Release();
+        }
     }
 
     public Task ReceiveRemoteAsync(CancellationToken ct = default) => Task.Run(() => ReceiveAsync(true, ct), ct);
@@ -1018,6 +1049,8 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
                 }
             }
             _localVersions.Clear();
+            _pendingLocalLocks.Clear();
+            _preparingLocalFiles = false;
         }
     }
     private async Task HandleLocalLockAsync(uint id, bool locked)
@@ -1029,15 +1062,39 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
             {
                 if (locked)
                 {
-                    if (!_transport.SupportsClipboardLock || _localVersions.ContainsKey(id) || _localVersions.Count >= 8)
+                    if (!_transport.SupportsClipboardLock)
                     {
-                        throw new InvalidDataException("Invalid or excessive clipboard version locks.");
+                        throw new InvalidDataException($"Clipboard version lock {id} was received without negotiated lock support.");
+                    }
+
+                    // A peer may repeat a lock while the paste transaction is still active. The
+                    // protocol identifies the source with clipDataId, so repeating an existing lock
+                    // is idempotent rather than a second lease.
+                    if (_localVersions.ContainsKey(id) || _pendingLocalLocks.Contains(id))
+                    {
+                        _context.Log.Debug($"RDP clipboard duplicate LOCK ignored: clipDataId={id}");
+                        return;
+                    }
+
+                    if (_localVersions.Count + _pendingLocalLocks.Count >= MaxLocalVersions)
+                    {
+                        throw new InvalidDataException($"Excessive clipboard version locks: clipDataId={id} active={_localVersions.Count} pending={_pendingLocalLocks.Count}.");
                     }
 
                     if (_localFiles is not null && _uploadCancellation is not null)
                     {
                         _ = _localVersions.TryAdd(id, new(_localFiles, _uploadCancellation, _localProgress));
                     }
+                    else if (_preparingLocalFiles)
+                    {
+                        // LOCK is legal before the local format list has finished preparing.
+                        // Bind it to the source once the file descriptors are published.
+                        _pendingLocalLocks.Add(id);
+                    }
+                }
+                else if (_pendingLocalLocks.Remove(id))
+                {
+                    _context.Log.Debug($"RDP clipboard pending LOCK released: clipDataId={id}");
                 }
                 else if (_localVersions.TryRemove(id, out LocalVersion? version) && !ReferenceEquals(version.Files, _localFiles) && !IsLocalLocked(version.Files))
                 {

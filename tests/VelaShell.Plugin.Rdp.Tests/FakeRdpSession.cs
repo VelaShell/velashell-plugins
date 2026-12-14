@@ -5,6 +5,7 @@ namespace VelaShell.Plugin.Rdp.Tests;
 internal sealed class FakeRdpSession : IRdpSession, IRdpAudioSource, IRdpNetworkSource, IRdpRemoteAppSource, IRdpPointerSource
 {
     public bool IsRemoteApp { get; init; }
+    public bool SupportsClipboardLock { get; init; }
     public IReadOnlyList<RemoteAppWindow> RemoteWindows { get; private set; } = [];
     public event Action? RemoteWindowsChanged;
     internal readonly List<string> _remoteCommands = [];

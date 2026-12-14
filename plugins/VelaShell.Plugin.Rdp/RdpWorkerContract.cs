@@ -78,7 +78,7 @@ internal sealed record RdpWorkerState(RdpSecurity Security = RdpSecurity.Auto, s
         RdpManagedSession managed => new(managed.Security, managed.SmartCardUnavailable, managed.RedirectedTo,
             RdpWorkerFailure.From(managed.TlsFallbackCause), RdpWorkerFailure.From(managed.NlaRefusal),
             managed.AutoReconnectCookie?.Export(), managed.ReachedLogon, managed.LogonInfoType, managed.SupportsClipboardLock),
-        _ => new()
+        _ => new(SupportsClipboardLock: session.SupportsClipboardLock)
     };
     public override string ToString() => nameof(RdpWorkerState);
 }

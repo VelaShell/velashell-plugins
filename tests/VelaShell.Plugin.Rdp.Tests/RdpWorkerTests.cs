@@ -131,7 +131,7 @@ public sealed class RdpWorkerTests
     [TestMethod]
     public async Task SessionPipesForwardFramesInputClipboardRemoteAppAndDisconnect()
     {
-        var engine = new FakeRdpSession { IsRemoteApp = true };
+        var engine = new FakeRdpSession { IsRemoteApp = true, SupportsClipboardLock = true };
         engine.Emit(new(2, 2, [.. Enumerable.Repeat((byte)255, 16)]));
         var workers = new Workers((_, _, _, _) => Task.FromResult<IRdpSession>(engine));
         using var context = new TestPluginContext();
@@ -149,6 +149,7 @@ public sealed class RdpWorkerTests
         var clipboard = new TaskCompletionSource<RdpClipboardEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         proxy.ClipboardEvent += value => clipboard.TrySetResult(value);
         engine.EmitClipboard(new(7, 8, 9, [1, 2, 3]) { ResponseFlags = 1 });
+        await UntilAsync(() => proxy.SupportsClipboardLock);
         RdpClipboardEvent received = await clipboard.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.AreSequenceEqual(new byte[] { 1, 2, 3 }, received.Data);
         Assert.AreEqual((ushort)1, received.ResponseFlags);
