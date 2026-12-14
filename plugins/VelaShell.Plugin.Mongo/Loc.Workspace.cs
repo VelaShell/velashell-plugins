@@ -101,7 +101,10 @@ public sealed partial class Loc
             "{0} 有未保存的修改,关闭标签页将放弃这些更改,且无法恢复。"),
         ("Tab_CloseDiscard", "Discard and close", "放弃并关闭"),
         ("Tab_Close", "Close", "关闭"),
+        ("Tab_CloseLeft", "Close tabs to the left", "关闭左侧标签页"),
+        ("Tab_CloseRight", "Close tabs to the right", "关闭右侧标签页"),
         ("Tab_CloseOthers", "Close others", "关闭其他"),
+        ("Tab_CloseAll", "Close all tabs", "关闭所有标签页"),
 
         // ── 外壳 ──
         ("Workspace_Disconnected", "Connection lost — the driver keeps retrying in the background. Results on screen may be stale.",
