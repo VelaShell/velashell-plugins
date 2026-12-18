@@ -6,7 +6,7 @@
   "publisher": "velashell",
   "entry": "VelaShell.Plugin.Rdp.dll",
   "apiLevel": 3,
-  "minHostVersion": "1.9.4",
+  "minHostVersion": "2.0.4",
   "minSdkVersion": "3.1.0",
   "hostMode": "inProcess",
   "license": "MIT",
