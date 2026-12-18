@@ -23,13 +23,13 @@
   <ItemGroup Label="Avalonia target-host compile/test assets">
     <!-- These are the target host's shared versions. UI plugins reference the compile
          assets directly with runtime excluded; test projects supply the runtime assets. -->
-    <PackageVersion Include="Avalonia" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
     <!-- 菜单等控件的模板由主题提供:没有它 MenuItem 无模板、不可命中,真实点击测不了。 -->
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <!-- 真渲染(Skia)的 headless 截图:MongoDB 插件的界面回归要拿像素和设计稿比,
          UseHeadlessDrawing 那条假绘制路径给不出位图。同样只服务于测试工程,版本随上面三个一起走。 -->
-    <PackageVersion Include="Avalonia.Skia" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
   </ItemGroup>
   <ItemGroup Label="Docker 面板与 MongoDB 插件">
     <!-- MIT. AvaloniaEdit is compile-only because the host supplies the shared assembly.
@@ -39,19 +39,19 @@
   </ItemGroup>
   <ItemGroup Label="Redis 插件">
     <!-- MIT,与本仓库 AGPL-3.0 + 商业双许可相容。随插件目录分发。 -->
-    <PackageVersion Include="StackExchange.Redis" Version="4.0.196-alpha" />
+    <PackageVersion Include="StackExchange.Redis" Version="4.0.237-alpha" />
   </ItemGroup>
   <ItemGroup Label="MongoDB 插件">
     <!-- Apache-2.0,与本仓库 AGPL-3.0 + 商业双许可相容。随插件目录分发(连同它带的
          MongoDB.Bson / DnsClient / SharpCompress / Snappier / ZstdSharp)。
          测试工程也引它:种数据与清理走同一个驱动,版本集中管才不会两边各说各话。 -->
-    <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageVersion Include="MongoDB.Driver" Version="3.14.2" />
   </ItemGroup>
   <ItemGroup Label="S3 插件">
     <!-- Apache-2.0,与本仓库 AGPL-3.0 + 商业双许可相容。随插件目录分发。
          测试工程也要引它(环回服务器要按收到的原始请求行重算 SigV4),
          集中管版本正是为了这两处永远一致。 -->
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.4.3" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.1" />
     <!-- AWSSDK.Core 4.1.2 的 net11.0 元数据漏列该运行时依赖,但校验和路径仍会加载它。 -->
     <PackageVersion Include="System.IO.Hashing" Version="11.0.1" />
   </ItemGroup>
