@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
 using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
+using Avalonia.Controls;
+using Avalonia.Headless;
 using VelaShell.PluginSdk.Hosting;
 using VelaShell.PluginSdk.Packaging;
 using VelaShell.PluginSdk.Testing;
@@ -214,6 +217,185 @@ public sealed class RdpWorkerTests
     }
 
     [TestMethod]
+    public async Task CancellingInFlightSessionOperationDoesNotDisconnectSession()
+    {
+        var lockEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseLock = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var offerEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseOffer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var engine = new FakeRdpSession
+        {
+            SupportsClipboardLock = true,
+            LockClipboardHook = async (_, _, _) =>
+            {
+                lockEntered.TrySetResult();
+                await releaseLock.Task;
+            },
+            OfferFormatsHook = async (_, _) =>
+            {
+                offerEntered.TrySetResult();
+                await releaseOffer.Task;
+            }
+        };
+        var workers = new Workers((_, _, _, _) => Task.FromResult<IRdpSession>(engine));
+        using var context = new TestPluginContext();
+        await using var pool = new RdpWorkerPool(workers);
+        await using IRdpSession proxy = await RdpWorkerSession.ConnectAsync(pool, context, new() { Host = "host" }, null, null, default);
+        bool disconnected = false;
+        proxy.Disconnected += _ => disconnected = true;
+
+        using var cancelLock = new CancellationTokenSource();
+        Task lockTask = proxy.LockClipboardAsync(1, true, cancelLock.Token);
+        await lockEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        cancelLock.Cancel();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => lockTask);
+        releaseLock.SetResult();
+
+        Assert.IsFalse(disconnected);
+        Assert.IsTrue(proxy.IsConnected);
+        await proxy.KeyAsync(0x1d, true);
+
+        using var cancelOffer = new CancellationTokenSource();
+        Task offerTask = proxy.OfferFormatsAsync("13\t\n", cancelOffer.Token);
+        await offerEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        cancelOffer.Cancel();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => offerTask);
+        releaseOffer.SetResult();
+
+        Assert.IsFalse(disconnected);
+        Assert.IsTrue(proxy.IsConnected);
+        await proxy.KeyAsync(0x1d, false);
+        Assert.AreSequenceEqual(["1d+", "1d-"], engine._input);
+    }
+
+    [TestMethod]
+    public void SupersededRemoteFileClipboardOverWorkerSessionDoesNotDisconnectOrInvertUnlock()
+    {
+        var headless = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(RdpHeadlessApp).Assembly);
+        _ = headless.Dispatch(async () =>
+        {
+            var lock1Entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var allowLock1Finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var engine = new FakeRdpSession { SupportsClipboardLock = true };
+            engine.LockClipboardHook = async (id, locked, _) =>
+            {
+                if (id == 1 && locked)
+                {
+                    lock1Entered.TrySetResult();
+                    await allowLock1Finish.Task;
+                }
+            };
+            engine.RequestFormatHook = (format, _) =>
+            {
+                if (format == 49160)
+                {
+                    engine.EmitClipboard(new(5, 1, 49160, RdpClipboardCodec.EncodeFiles([new("latest.bin", false, 4)])));
+                }
+                return Task.CompletedTask;
+            };
+            var workers = new Workers((_, _, _, _) => Task.FromResult<IRdpSession>(engine));
+            using var context = new TestPluginContext();
+            await using var pool = new RdpWorkerPool(workers);
+            await using IRdpSession proxy = await RdpWorkerSession.ConnectAsync(pool, context, new() { Host = "host" }, null, null, default);
+            bool disconnected = false;
+            proxy.Disconnected += _ => disconnected = true;
+
+            var window = new Window { Content = new Border() };
+            window.Show();
+            await window.Clipboard!.ClearAsync();
+            var virtualClipboard = new TestVirtualClipboard();
+            await using var bridge = new RdpClipboardBridge(proxy, context, (Control)window.Content, true, () => virtualClipboard);
+
+            engine.EmitClipboard(new(2, 0, 0, []));
+            await UntilAsync(() => { lock (engine._formatOffers) { return engine._formatOffers.Count > 0; } });
+
+            byte[] fileFormatList = Encoding.UTF8.GetBytes("49160\tFileGroupDescriptorW\n");
+            engine.EmitClipboard(new(3, 0, 0, fileFormatList));
+            await lock1Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // Second FormatList arrives while operation=1's LOCK RPC is in flight in the worker.
+            engine.EmitClipboard(new(3, 0, 0, fileFormatList));
+            await Task.Delay(50);
+            Assert.IsFalse(disconnected);
+            Assert.IsTrue(proxy.IsConnected);
+            lock (engine._clipboardLocks)
+            {
+                Assert.DoesNotContain((1u, false), engine._clipboardLocks);
+            }
+
+            allowLock1Finish.SetResult();
+            await UntilAsync(() => virtualClipboard.Source is not null);
+            await UntilAsync(() =>
+            {
+                lock (engine._clipboardLocks)
+                {
+                    return engine._clipboardLocks.Contains((1u, false)) && engine._clipboardLocks.Contains((2u, true));
+                }
+            });
+
+            Assert.IsFalse(disconnected);
+            Assert.IsTrue(proxy.IsConnected);
+            lock (engine._clipboardLocks)
+            {
+                int lock1Index = engine._clipboardLocks.IndexOf((1u, true));
+                int unlock1Index = engine._clipboardLocks.IndexOf((1u, false));
+                Assert.IsGreaterThanOrEqualTo(0, lock1Index);
+                Assert.IsGreaterThan(lock1Index, unlock1Index);
+            }
+            Assert.AreEqual("latest.bin", virtualClipboard.Source!.Files.Single().Name);
+            await bridge.DisposeAsync();
+            Assert.DoesNotContain(e => e.Exception is not null, ((CollectingLogger)context.Log).Entries);
+            window.Close();
+            return true;
+        }, default).GetAwaiter().GetResult();
+    }
+
+    [TestMethod]
+    public void SessionDisconnectStopsClipboardBridgeSynchronouslyWithoutRpcWarnings()
+    {
+        var headless = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(RdpHeadlessApp).Assembly);
+        _ = headless.Dispatch(async () =>
+        {
+            var engine = new FakeRdpSession { SupportsClipboardLock = true };
+            engine.RequestFormatHook = (format, _) =>
+            {
+                if (format == 49160)
+                {
+                    engine.EmitClipboard(new(5, 1, 49160, RdpClipboardCodec.EncodeFiles([new("remote.bin", false, 4)])));
+                }
+                return Task.CompletedTask;
+            };
+            var workers = new Workers((_, _, _, _) => Task.FromResult<IRdpSession>(engine));
+            using var context = new TestPluginContext();
+            await using var pool = new RdpWorkerPool(workers);
+            await using IRdpSession proxy = await RdpWorkerSession.ConnectAsync(pool, context, new() { Host = "host" }, null, null, default);
+            var ended = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            proxy.Disconnected += error => ended.TrySetResult(error);
+
+            var window = new Window { Content = new Border() };
+            window.Show();
+            await window.Clipboard!.ClearAsync();
+            var virtualClipboard = new TestVirtualClipboard();
+            await using var bridge = new RdpClipboardBridge(proxy, context, (Control)window.Content, true, () => virtualClipboard);
+
+            engine.EmitClipboard(new(2, 0, 0, []));
+            await UntilAsync(() => { lock (engine._formatOffers) { return engine._formatOffers.Count > 0; } });
+            engine.EmitClipboard(new(3, 0, 0, Encoding.UTF8.GetBytes("49160\tFileGroupDescriptorW\n")));
+            await UntilAsync(() => virtualClipboard.Source is not null);
+
+            engine.Disconnect(new RdpConnectionLostException("drop"));
+            Exception? failure = await ended.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.IsInstanceOfType<RdpConnectionLostException>(failure);
+            await Assert.ThrowsAsync<RdpConnectionLostException>(() => proxy.KeyAsync(0x1d, true));
+
+            await bridge.DisposeAsync();
+            Assert.DoesNotContain(e => e.Exception is not null, ((CollectingLogger)context.Log).Entries);
+            window.Close();
+            return true;
+        }, default).GetAwaiter().GetResult();
+    }
+
+    [TestMethod]
     public async Task WorkerNetworkUsesTheHostProxyAndReleasesTheBridgedStream()
     {
         using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
@@ -274,6 +456,21 @@ public sealed class RdpWorkerTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         while (!condition()) { await Task.Delay(10, timeout.Token); }
+    }
+
+    private sealed class TestVirtualClipboard : IRdpVirtualFileClipboard
+    {
+        internal RdpVirtualFiles? Source { get; private set; }
+        public bool IsCurrent { get => field && Source is { Cancelled: false }; private set; }
+        public Task PublishAsync(RdpVirtualFiles source, uint? expectedSequence, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            Source?.Retire();
+            Source = source;
+            IsCurrent = true;
+            return Task.CompletedTask;
+        }
+        public ValueTask DisposeAsync() { Source?.Dispose(); return ValueTask.CompletedTask; }
     }
 
     private sealed class Workers(RdpConnectOperation? connect = null) : IPluginWorkers
