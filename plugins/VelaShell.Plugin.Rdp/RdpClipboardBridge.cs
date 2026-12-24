@@ -97,8 +97,18 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
         if (enabled)
         {
             _transport.ClipboardEvent += OnEvent;
+            if (_transport is IRdpSession session)
+            {
+                session.Disconnected += OnSessionDisconnected;
+                if (!session.IsConnected)
+                {
+                    StopTransfers();
+                }
+            }
         }
     }
+
+    private void OnSessionDisconnected(Exception? _) => StopTransfers();
 
     private void OnEvent(RdpClipboardEvent value)
     {
@@ -219,6 +229,7 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
                 }
                 catch (OperationCanceledException) when (_stop.IsCancellationRequested) { break; }
                 catch (OperationCanceledException) { }
+                catch (Exception) when (_stop.IsCancellationRequested) { break; }
                 catch (Exception ex) { _context.Log.Warn("RDP clipboard operation failed.", ex); }
             }
         }
@@ -247,6 +258,7 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
                     }
                 }
                 catch (OperationCanceledException) when (_stop.IsCancellationRequested) { break; }
+                catch (Exception) when (_stop.IsCancellationRequested) { break; }
                 catch (Exception ex) { _context.Log.Warn("RDP clipboard response failed.", ex); }
             }
         }
@@ -492,9 +504,11 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
                             if (version is { } id)
                             {
                                 // Track the entire lease before sending: disposal must also await a concurrent release callback.
+                                // Keep the tiny LOCK send bound only to session lifetime so a superseding FormatList
+                                // cannot cancel the RPC in flight and let finally's UNLOCK race ahead of LOCK in the worker.
                                 unlocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
                                 _unlocks.Add(unlocked.Task);
-                                lockSend = _transport.LockClipboardAsync(id, true, ct);
+                                lockSend = _transport.LockClipboardAsync(id, true, _stopToken);
                             }
                         }
                         await lockSend.ConfigureAwait(false);
@@ -634,7 +648,7 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
 
             throw;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!_stop.IsCancellationRequested)
         {
             _download = new();
             _download.Finish(ex is TimeoutException ? "TimedOut" : "Failed", ex.Message, force: true);
@@ -760,10 +774,12 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
                 ct.ThrowIfCancellationRequested();
                 _stopToken.ThrowIfCancellationRequested();
                 // No wire request ID: retain this slot even if cancellation interrupts the send.
+                // Once reserved, keep the tiny request send bound to session lifetime so a superseding
+                // FormatList cannot abort it pre-write and strand _formatDrained waiting for a reply.
                 _requestedFormat = format;
                 _formatResponse = response;
                 _formatDrained = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                send = _transport.RequestFormatAsync(format, ct);
+                send = _transport.RequestFormatAsync(format, _stopToken);
             }
             await send.ConfigureAwait(false);
             return await response.Task.WaitAsync(_formatResponseTimeout, ct).ConfigureAwait(false);
@@ -917,7 +933,7 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
             _context.Log.Warn("RDP clipboard file request rejected.", ex);
         }
         finally { _ = _localGate.Release(); }
-        if (!success) { await _transport.RespondFileAsync(request.A, [], false, _stopToken).ConfigureAwait(false); }
+        if (!success && !_stop.IsCancellationRequested) { await _transport.RespondFileAsync(request.A, [], false, _stopToken).ConfigureAwait(false); }
     }
 
     internal void CancelTransfer(bool upload)
@@ -1107,6 +1123,11 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
 
     private async Task UnlockAsync(uint id)
     {
+        if (_transport is IRdpSession { IsConnected: false })
+        {
+            return;
+        }
+
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
         try
         {
@@ -1237,6 +1258,10 @@ internal sealed class RdpClipboardBridge : IAsyncDisposable
     private async Task DisposeCoreAsync()
     {
         _transport.ClipboardEvent -= OnEvent;
+        if (_enabled && _transport is IRdpSession session)
+        {
+            session.Disconnected -= OnSessionDisconnected;
+        }
         StopTransfers();
         _ = _events.Writer.TryComplete();
         _ = _requests.Writer.TryComplete();

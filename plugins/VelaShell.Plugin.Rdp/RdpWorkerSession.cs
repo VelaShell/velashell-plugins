@@ -121,10 +121,9 @@ internal sealed class RdpWorkerSession : IRdpSession, IRdpPointerSource, IRdpNet
             if (response.Failure is { } failure) { throw failure.Restore(); }
             return response.Value;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (RpcDisconnectedException error)
         {
-            End(new RdpConnectionLostException(new IOException("RDP session operation was cancelled.")));
-            throw;
+            throw new RdpConnectionLostException(new IOException("RDP worker connection closed.", error));
         }
     }
 

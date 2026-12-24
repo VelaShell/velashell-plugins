@@ -33,6 +33,12 @@ internal sealed class FakeRdpSession : IRdpSession, IRdpAudioSource, IRdpNetwork
     internal readonly List<(int Width, int Height)> _resizes = [];
     internal readonly List<bool> _displayUpdates = [];
     internal readonly List<int> _resizeScales = [];
+    internal readonly List<(uint Id, bool Locked)> _clipboardLocks = [];
+    internal readonly List<uint> _formatRequests = [];
+    internal readonly List<string> _formatOffers = [];
+    internal Func<uint, bool, CancellationToken, Task>? LockClipboardHook { get; set; }
+    internal Func<string, CancellationToken, Task>? OfferFormatsHook { get; set; }
+    internal Func<uint, CancellationToken, Task>? RequestFormatHook { get; set; }
     private RdpFrame? _frame;
     private RdpFrame? _latest;
     private bool _pending;
@@ -55,8 +61,21 @@ internal sealed class FakeRdpSession : IRdpSession, IRdpAudioSource, IRdpNetwork
     public Task RequestResizeAsync(int width, int height, CancellationToken ct = default) { _resizes.Add((width, height)); return Task.CompletedTask; }
     public Task RequestResizeAsync(int width, int height, int scalePercent, CancellationToken ct = default) { _resizes.Add((width, height)); _resizeScales.Add(scalePercent); return Task.CompletedTask; }
     public Task SetDisplayUpdatesAsync(bool visible, CancellationToken ct = default) { _displayUpdates.Add(visible); return Task.CompletedTask; }
-    public Task OfferFormatsAsync(string formats, CancellationToken cancellationToken) => Task.CompletedTask;
-    public Task RequestFormatAsync(uint format, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task OfferFormatsAsync(string formats, CancellationToken cancellationToken)
+    {
+        lock (_formatOffers) { _formatOffers.Add(formats); }
+        return OfferFormatsHook?.Invoke(formats, cancellationToken) ?? Task.CompletedTask;
+    }
+    public Task RequestFormatAsync(uint format, CancellationToken cancellationToken)
+    {
+        lock (_formatRequests) { _formatRequests.Add(format); }
+        return RequestFormatHook?.Invoke(format, cancellationToken) ?? Task.CompletedTask;
+    }
+    public Task LockClipboardAsync(uint id, bool locked, CancellationToken cancellationToken)
+    {
+        lock (_clipboardLocks) { _clipboardLocks.Add((id, locked)); }
+        return LockClipboardHook?.Invoke(id, locked, cancellationToken) ?? Task.CompletedTask;
+    }
     public Task RespondFormatAsync(byte[] data, bool success, CancellationToken cancellationToken) => Task.CompletedTask;
     public Task RequestFileAsync(uint stream, uint index, uint flags, ulong offset, uint length, CancellationToken cancellationToken) => Task.CompletedTask;
     public Task RespondFileAsync(uint stream, byte[] data, bool success, CancellationToken cancellationToken) => Task.CompletedTask;
